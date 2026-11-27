@@ -107,7 +107,22 @@ The domain tests cover independently calculated sample totals, duplicate and con
 - `lib/api-spec/openapi.yaml`: API source of truth.
 - `lib/api-client-react/` and `lib/api-zod/`: generated clients and runtime validation.
 
-No database is needed for this version: the tool produces a report from a self-contained set of exports rather than pretending to be an authoritative CRM or retaining sensitive uploads.
+## PostgreSQL loading and shared warehouse model
+
+The supplied repository files are also loaded into PostgreSQL in separate `raw` and `core` schemas. Raw storage preserves all five original CSVs and their 170 rows unchanged, including duplicate rows and the full fake Tax IDs the user explicitly authorized retaining. One shared `core.custodian_accounts` table holds both custodians using the requested seven-column mapping, typed dates, exact decimal values and last-four Tax IDs only. Source-row lineage explains the 65-to-64 custodian-row reduction.
+
+The cleaned layer also contains Salesforce households, financial accounts, advisor labels, rep-code mappings and ingestion-quality issues. Loads are transactional, retain historical batches, and safely reuse an existing batch when the same files are loaded again.
+
+```sh
+pnpm --filter @workspace/db run push
+pnpm --filter @workspace/scripts load-data
+pnpm --filter @workspace/scripts verify-data
+pnpm --filter @workspace/ingestion test
+```
+
+See [the data model documentation](docs/data-model.md) for the exact mapping, table grains, lineage, counts, quality rules and example SQL.
+
+The existing UI/API's interactive upload workflow remains session-only; it has not been changed to save uploads or query the warehouse. Database ingestion is currently the explicit repository-file loading command above. No raw database rows or full Tax IDs are exposed by the app.
 
 ## Deliberate limitations
 

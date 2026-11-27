@@ -4,6 +4,9 @@
   "files": [],
   "references": [
     {
+      "path": "./lib/ingestion"
+    },
+    {
       "path": "./lib/db"
     },
     {

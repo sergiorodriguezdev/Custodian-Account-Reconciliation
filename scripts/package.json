@@ -5,9 +5,14 @@
   "type": "module",
   "scripts": {
     "hello": "tsx ./src/hello.ts",
+    "load-data": "tsx ./src/load-data.ts",
+    "verify-data": "tsx ./src/verify-data.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@workspace/db": "workspace:*",
+    "@workspace/ingestion": "workspace:*",
+    "drizzle-orm": "catalog:",
     "@types/node": "catalog:",
     "tsx": "catalog:"
   }

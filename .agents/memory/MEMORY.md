@@ -1,0 +1,1 @@
+- [PostgreSQL schema-tooling safety](postgres-schema-tooling.md) — repeated Drizzle pushes can misidentify composite constraints and suggest truncation; inspect output and live constraints.
