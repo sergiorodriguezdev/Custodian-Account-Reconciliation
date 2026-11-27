@@ -2,6 +2,17 @@
 
 A small, read-only Operations workbench for comparing weekly Fidelity and Schwab account files with Salesforce financial accounts and households.
 
+As a future improvement, I would want the tool to have a better flow or provide a wizard for the end user so it is more intuitive. I would also like to include a feature to review historical data.
+
+Start: 11/27/26 11:00am MST
+
+End: 11/27/26  MST
+
+Missing Features:
+- Exceptions app: Role-managed view to resolve exceptions.
+- AI integration: Connect to LLM to provide support to Advisor.
+- Automated tests
+
 ## Use the tool
 
 The app opens with a read-only reconciliation of the latest imported PostgreSQL batch. It uses the shared cleaned custodian model and cleaned Salesforce/advisor tables, with raw rows for provenance and full account-row coverage. It never falls back silently to bundled CSVs.
@@ -16,6 +27,18 @@ The app opens with a read-only reconciliation of the latest imported PostgreSQL 
 **Interactive uploads are session-only.** Their contents are sent to this application's server for processing, not to an AI provider. They are not saved to a database or filesystem. Export the report before reloading. Reloading returns to the latest imported database batch. Exports include logical account statuses, every exception and reason, advisor/custodian AUM with valuation dates, all original source account statuses, and a complete JSON report. The browser and command-line tool share CSV builders, including formula protection and exact signed decimal literals.
 
 This is an unauthenticated assessment demo. Use synthetic/de-identified data only. It is not ready to handle real client records.
+
+## Shared Model
+
+| Field Name | Description |
+| --- | --- |
+| account_id | Account unique identifier |
+| account_name | Account owner or title |
+| account_type | Account type or registration |
+| total_value | Account market value |
+| as_of | As Of market value date |
+| rep_code | Advisor code |
+| tax_id_last4 | Last 4 characters/numbers of Tax ID/SSN |
 
 ## Results for the supplied files
 
@@ -61,6 +84,47 @@ There are **68 logical accounts** and **128 original account rows** (Fidelity 45
 |---|---:|---|---|
 | Fidelity | $46,468,120.77 | 2026-11-06 | 43 / 1 |
 | Schwab | $22,517,796.57 | 2026-10-30 | 20 / 0 |
+
+
+| Account / owner | Custodian | Account ending | Advisor | Exception and reason |
+|---|---|---|---|---|
+| Betty Nguyen | Fidelity | 4351 | Marcus Lee | **Advisor mismatch:** Custodian mapping assigns Marcus Lee; Salesforce assigns Priya Nair. |
+| Melissa Yamamoto | Schwab | 2420 | Unassigned | **Unknown advisor code:** Schwab code RX99 has no mapping. Salesforce names Dana Whitfield, but that does not establish a rep-code mapping. |
+| Joseph Nguyen Household | Schwab — per CRM | 5469 | Marcus Lee — CRM | **Salesforce only:** No exact custodian match. A potential Schwab counterpart has a complete identifier differing by a one-character edit, despite the same displayed last four digits. |
+| Daniel Delgado Household | Schwab — per CRM | 4738 | Marcus Lee — CRM | **Salesforce only / possible custodian error:** Fidelity has the same complete account number, but Salesforce lists Schwab. |
+| Emily Hartley Household | Fidelity — per CRM | 3990 | Tom Alvarez — CRM | **Salesforce only:** Open account has no exact custodian counterpart in the supplied files. Absence does not prove closure. |
+| Daniel Delgado | Fidelity | 4738 | Marcus Lee | **Custodian only:** No exact Salesforce match on account number and custodian. Salesforce lists the same number under Schwab. |
+| Gregory Pemberton | Schwab | 2397 | Tom Alvarez | **Custodian only:** No exact Salesforce match. |
+| Joseph Nguyen | Schwab | 5469 | Marcus Lee | **Custodian only:** Potential Salesforce counterpart has a one-character difference in the complete account identifier; no automatic link was made. |
+| Thomas Rosenthal | Fidelity | 9035 | Priya Nair | **Custodian only:** No exact Salesforce match. A name-based candidate has a different account number, ending 4479. |
+| Daniel Mbeki | Fidelity | 8859 | Marcus Lee | **Custodian only:** Name-based candidates refer to other accounts: Fidelity 8684 and 3624, and Schwab 6179. |
+| Carol Prescott & Thomas Prescott JT TEN | Schwab | 2274 | Tom Alvarez | **Untrusted instruction:** A Salesforce note contains instructions directed at an AI. Source notes cannot override reconciliation rules or approve exceptions. |
+| Donna Kingsley | Fidelity | 6980 | Priya Nair | **Missing or invalid balance:** Source value cannot be parsed as an exact USD amount. |
+| Daniel Mbeki | Schwab | 6179 | Marcus Lee | **Status conflict:** Salesforce says Transferring, but Schwab still reports a balance. Transfer status does not prove settlement or closure. |
+| Joseph Ferreira | Fidelity | 0783 | Dana Whitfield | **Exact duplicate:** Two identical Fidelity rows describe the same account snapshot. |
+| Donna Kingsley | Fidelity | 7448 | Priya Nair | **Negative balance:** Reported value may represent a debit or margin balance. |
+| Jonathan Oyelaran | Fidelity | 0205 | Dana Whitfield | **Owner/household mismatch:** Custodian owner name is not fully represented in the Salesforce household name. This is a review signal, not proof of a wrong identity match. |
+| Daniel Mbeki | Schwab | 6179 | Marcus Lee | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Carol Prescott & Thomas Prescott JT TEN | Schwab | 2274 | Tom Alvarez | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Gregory Pemberton | Schwab | 2397 | Tom Alvarez | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Mark Ashworth | Schwab | 5629 | Dana Whitfield | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Linda Barrow & Deborah Barrow JT TEN | Schwab | 9449 | Priya Nair | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Emily Hartley | Schwab | 4612 | Tom Alvarez | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Emily Ferreira | Schwab | 7143 | Marcus Lee | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Patricia Yamamoto | Schwab | 3722 | Dana Whitfield | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Steven Sorensen | Schwab | 2792 | Dana Whitfield | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Paul Montoya | Schwab | 9137 | Tom Alvarez | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Joseph Nguyen | Schwab | 5469 | Marcus Lee | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Sandra Whitcombe | Schwab | 3964 | Marcus Lee | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Linda Takahashi & Betty Takahashi JT TEN | Schwab | 7768 | Dana Whitfield | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Paul Montoya | Schwab | 5622 | Tom Alvarez | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Melissa Yamamoto | Schwab | 2420 | Unassigned | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Mark Kingsley | Schwab | 5432 | Priya Nair | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Steven Delgado & George Delgado JT TEN | Schwab | 8540 | Priya Nair | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| George Vasquez & Barbara Vasquez JT TEN | Schwab | 6428 | Marcus Lee | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Melissa Fairbanks | Schwab | 5873 | Priya Nair | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Charles Brennan | Schwab | 9007 | Dana Whitfield | **Older valuation:** October 30, 2026 balance is seven days older than the November 6, 2026 reference date. |
+| Emily Hartley Household | Schwab — per CRM | 8541 | Tom Alvarez — CRM | **Closed Salesforce-only account:** No custodian counterpart appears, but Salesforce marks the account Closed, so absence may be expected. |
 
 See [reconciliation decisions and exception inventory](docs/reconciliation.md) for classification reasons and inclusion policy.
 
