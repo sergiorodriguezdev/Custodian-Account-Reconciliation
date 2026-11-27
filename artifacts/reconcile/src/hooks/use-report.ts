@@ -26,6 +26,7 @@ export function useReport() {
     query: {
       queryKey: getGetReconciliationQueryKey(),
       staleTime: session ? Infinity : 60_000,
+      refetchInterval: session ? false : 60_000,
       gcTime: Infinity,
       refetchOnMount: !session,
       refetchOnWindowFocus: !session,

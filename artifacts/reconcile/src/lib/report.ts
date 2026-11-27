@@ -1,5 +1,6 @@
 import type { ReconciliationReport } from "@workspace/api-client-react";
 import { accountsCsv, exceptionsCsv, aumCsv, sourceCoverageCsv } from "@workspace/reconciliation/exports";
+import { exceptionSummaryHtml } from "@workspace/reconciliation/plain-language";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const usdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
@@ -75,4 +76,7 @@ export function exportSourceCoverageCsv(r: ReconciliationReport) {
 }
 export function exportJson(r: ReconciliationReport) {
   download(`${stamp(r)}-report.json`, JSON.stringify(r, null, 2), "application/json");
+}
+export function exportReadableExceptions(r: ReconciliationReport) {
+  download(`${stamp(r)}-exceptions-summary.html`, exceptionSummaryHtml(r), "text/html;charset=utf-8");
 }

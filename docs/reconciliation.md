@@ -131,8 +131,29 @@ pnpm --filter @workspace/reconciliation test
 pnpm run typecheck
 ```
 
-The first command writes masked account statuses, AUM, complete exceptions, original-row coverage, JSON and
-methodology to `generated-artifacts/reconciliation/`. No generated output is added to raw/core tables.
+The first command writes masked account statuses, AUM, complete exceptions, original-row coverage, JSON,
+methodology and a plain-language HTML checklist to an immutable run directory beneath
+`generated-artifacts/reconciliation/runs/`, then atomically updates `generated-artifacts/reconciliation/latest/`.
+The `load-data` command invokes the same report publication automatically after importing its exact returned batch.
+No generated output is added to raw/core tables.
 The verifier independently sums PostgreSQL NUMERIC values by advisor and custodian, checks raw-record coverage,
 and validates the public API schema and exception links. Tests cover adversarial notes, duplicate/ambiguous keys,
 signed exact decimals, missing/future values, CSV formula protection, privacy and status coverage.
+
+## Readable exception summary
+
+The Exceptions page defaults to a plain-language summary; the detailed queue remains available.
+`exceptions-summary.html` is a self-contained, printable operational checklist with no scripts, AI calls,
+charts, external assets or data requests. It lists every issue once, grouped by issue type and priority:
+Review first, Check next, or For information. The grouping does not elevate the closed historical
+Salesforce-only record into an urgent problem. Every item explains the observation, next action, effect
+on the total and where to check the original record. Repeated staleness warnings are grouped, not omitted.
+
+The header distinguishes issue counts from distinct account counts, states actual balance dates and
+the comparison date, and does not add balances repeatedly to invent an “affected AUM” figure.
+Original source notes and full Tax IDs are not copied into the summary. Untrusted text is escaped.
+If the HTML exceeds 5 MiB, generation fails explicitly instead of truncating issues.
+
+Complete report manifests record batch/report/run IDs, file byte counts, SHA-256 hashes and coverage counts.
+Failed imports stop the workflow. Failed reconciliation/publication after a committed import retains
+the data, exits with an error, and leaves the previous latest report available for comparison.

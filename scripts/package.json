@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "tsx --test src/*.test.ts",
     "hello": "tsx ./src/hello.ts",
     "load-data": "tsx ./src/load-data.ts",
     "verify-data": "tsx ./src/verify-data.ts",

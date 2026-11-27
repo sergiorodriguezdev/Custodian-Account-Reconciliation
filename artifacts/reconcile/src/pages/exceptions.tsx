@@ -3,11 +3,13 @@ import { Link } from "wouter";
 import { ArrowUpRight } from "lucide-react";
 import type { ReconciliationReport } from "@workspace/api-client-react";
 import { WithReport } from "@/components/with-report";
-import { PageHeader, SeverityPill, field } from "@/components/bits";
+import { PageHeader, SeverityPill, field, btn } from "@/components/bits";
+import { PlainExceptions } from "@/components/plain-exceptions";
 import { cn } from "@/lib/utils";
-import { CATEGORY_LABEL, fmtUsd, SEVERITY_RANK } from "@/lib/report";
+import { CATEGORY_LABEL, fmtUsd, SEVERITY_RANK, exportReadableExceptions } from "@/lib/report";
 
 function Body({ r }: { r: ReconciliationReport }) {
+  const [simple, setSimple] = useState(true);
   const [sev, setSev] = useState("all");
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
@@ -28,9 +30,15 @@ function Body({ r }: { r: ReconciliationReport }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={`${r.exceptions.length} items`} title="Exception queue">
-        Ordered by severity, then by dollar exposure. Each item states what was observed, why it matters, and what Operations should verify at the source.
+      <PageHeader eyebrow={`${r.exceptions.length} items`} title="Exception report"
+        actions={<button className={btn} onClick={() => exportReadableExceptions(r)}>Download readable report</button>}>
+        Start with the plain-language summary, or switch to the detailed queue to investigate individual checks.
       </PageHeader>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Exception report view">
+        <button className={cn(btn, simple && "border-primary text-primary")} aria-pressed={simple} onClick={() => setSimple(true)}>Plain-language summary</button>
+        <button className={cn(btn, !simple && "border-primary text-primary")} aria-pressed={!simple} onClick={() => setSimple(false)}>Detailed exception queue</button>
+      </div>
+      {simple ? <PlainExceptions report={r} /> : <>
       <div className="rise flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="Severity" className="flex overflow-hidden rounded-md border border-border bg-card">
           {["all", "high", "medium", "low"].map((s) => (
@@ -77,6 +85,7 @@ function Body({ r }: { r: ReconciliationReport }) {
           );
         })}
       </ol>
+      </>}
     </div>
   );
 }

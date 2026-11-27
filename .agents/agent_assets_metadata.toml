@@ -56,3 +56,17 @@ mtime_ms = 1795806231892
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:544ef7be-2803-4915-b949-339a2bf2ea59/c4c0f797-864f-450e-9190-45ac089b79a6/0fb79155-9c56-4b89-a458-05d86ea466ed"
 storage_version_token = "1795806389201682"
 content_type = "text/csv"
+
+[[outputs]]
+id = "TspHUOM9dtljjEiA3hvrW"
+uri = "file://generated-artifacts/reconciliation/runs/f623fea8-fa17-4c33-ba0c-3821fe5174f5/02cbb48cfa5463fb/863b4f7d-e7fb-4857-8247-37f53a69e148/exceptions-summary.html"
+type = "html"
+title = "Plain-language exception report"
+description = "Printable summary of all 37 issues: what was found, why it matters, next steps and effects on the total."
+logical_id = "dbac0df8-466d-46ce-8abf-1882443cbe90"
+content_hash = "sha256:4a82409d10ee932d740f2586c6685a183b1969193b38407b889b455dbf06b966"
+size = 41014
+mtime_ms = 1795807436839
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:544ef7be-2803-4915-b949-339a2bf2ea59/dbac0df8-466d-46ce-8abf-1882443cbe90/9c71cb6d-52aa-4aff-acb6-6509fbbd44a2"
+storage_version_token = "1795807529958371"
+content_type = "text/html"

@@ -10,11 +10,12 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/reconcile run dev` — web UI; use the managed workflow
 - `pnpm --filter @workspace/api-server test` — deterministic domain unit tests
-- `pnpm --filter @workspace/scripts load-data` — load all five repository CSVs into PostgreSQL
+- `pnpm --filter @workspace/scripts load-data [data-folder]` — load five CSVs, reconcile that exact batch, and publish detailed/readable reports
 - `pnpm --filter @workspace/scripts verify-data` — read-only raw/clean database verification
 - `pnpm --filter @workspace/ingestion test` — warehouse mapping and preservation unit tests
 - `pnpm --filter @workspace/scripts reconcile [batch-uuid] [reference-date]` — masked database report and CSVs
 - `pnpm --filter @workspace/scripts verify-reconciliation` — independent SQL rollup, status coverage and API checks
+- `pnpm --filter @workspace/scripts test` — load workflow ordering, failures, atomic reports and repeat-run tests
 - API and web workflows supply `PORT` and `BASE_PATH`. Warehouse scripts use the configured `DATABASE_URL`; never print it. No AI credentials are needed.
 
 ## Stack
@@ -30,6 +31,7 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 
 - `artifacts/reconcile` — UI, theme, client exports and session report state
 - `lib/reconciliation` — shared pure engine, database adapter, validation, rules, CSV exports and tests
+- `scripts/src/data-workflow.ts` and `report-output.ts` — load orchestration and complete-run publication
 - `artifacts/api-server/src/reconciliation` — compatibility entry points for the shared engine
 - `data/` — original assessment CSVs, separate from all application files and loaded server-side only
 - `lib/db/src/schema` — PostgreSQL raw and cleaned models
@@ -47,6 +49,8 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 - Default the reference date to the latest source valuation, not the current clock. **Why:** supplied historical fixtures must give reproducible results; users can select another reference date.
 - Use the cleaned PostgreSQL batch for the default report, retaining raw-row coverage and immutable provenance. Keep interactive uploads ephemeral. **Why:** reconciliation must build on the user's loaded model without silently changing the upload persistence contract.
 - Separate exact identity matching from the final reconciliation status; preserve every original account row in a coverage ledger. **Why:** an exact link can still have contradictions or other exceptions, and deduplication must not hide source rows.
+- Automatically reconcile after the supported data-load command, passing its exact returned batch ID. Generate a plain-language exception checklist alongside detailed reports. **Why:** the user wants non-technical reviewers to receive understandable results whenever new data is loaded.
+- Publish complete filesystem report snapshots and atomically switch `generated-artifacts/reconciliation/latest`; keep prior runs. **Why:** a failed report must not replace a good report or imply that a committed import was rolled back. These are generated workspace outputs, not a hosted production file service.
 - Store the supplied raw data unchanged, including full fake Tax IDs; only the last four belong in the cleaned shared model. **Why:** the user confirmed all Tax IDs in this exercise are fake and explicitly requested original raw database retention.
 - Use the user's seven-field shared custodian mapping and keep batch/custodian/source lineage alongside it. **Why:** both custodians must feed one warehouse-ready model rather than separate clean tables.
 

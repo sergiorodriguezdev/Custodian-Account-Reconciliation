@@ -4,7 +4,7 @@ import { LayoutGrid, Table2, ListChecks, Users, FileStack, BookOpen, Download, R
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useReport, useResetReport, useSessionUpload } from "@/hooks/use-report";
-import { exportAccountsCsv, exportExceptionsCsv, exportAumCsv, exportSourceCoverageCsv, exportJson, fmtDate, fmtDateTime } from "@/lib/report";
+import { exportAccountsCsv, exportExceptionsCsv, exportAumCsv, exportSourceCoverageCsv, exportJson, exportReadableExceptions, fmtDate, fmtDateTime } from "@/lib/report";
 import { btn } from "@/components/bits";
 
 const NAV = [
@@ -107,6 +107,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => data && exportAccountsCsv(data)} data-testid="menu-export-accounts">Accounts (CSV)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => data && exportExceptionsCsv(data)} data-testid="menu-export-exceptions">Exceptions (CSV)</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => data && exportReadableExceptions(data)}>Readable exceptions (HTML)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => data && exportAumCsv(data)} data-testid="menu-export-aum">Advisor &amp; custodian AUM (CSV)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => data && exportSourceCoverageCsv(data)} data-testid="menu-export-coverage">All source account statuses (CSV)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => data && exportJson(data)} data-testid="menu-export-json">Full report (JSON)</DropdownMenuItem>

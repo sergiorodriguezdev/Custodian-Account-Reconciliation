@@ -8,7 +8,7 @@ The app opens with a read-only reconciliation of the latest imported PostgreSQL 
 
 - **Overview**: matching coverage, provisional AUM, priority exceptions and source freshness.
 - **Accounts**: search and filter accounts; open a record to compare the source and CRM, inspect suggested matches and trace the original file rows.
-- **Exceptions**: prioritize and filter issues, with explanations and recommended next actions. There is deliberately no “approve everything” or CRM writeback action.
+- **Exceptions**: start with a plain-language summary, grouped by priority and issue type, or switch to the detailed filterable queue. Download a self-contained, printable HTML summary. There is deliberately no “approve everything” or CRM writeback action.
 - **Advisors**: custodian-scoped advisor attribution, Fidelity/Schwab subtotals and an explicit Unassigned bucket.
 - **Sources**: inspect file fingerprints and upload a replacement set of all five CSVs. Optionally specify a reference date.
 - **Methodology**: the actual rules used by the engine, including scope and limitations.
@@ -73,7 +73,34 @@ pnpm --filter @workspace/scripts reconcile <batch-uuid> 2026-11-06
 pnpm --filter @workspace/scripts verify-reconciliation
 ```
 
-Outputs go to `generated-artifacts/reconciliation/`: `accounts.csv`, `exceptions.csv`, `aum.csv`, `source-coverage.csv`, `report.json` and `methodology.md`. Generated files are excluded from Git/deployment. Database batch and report IDs travel with the exports. Advisor, custodian, and total rows in `aum.csv` are alternative rollups; do not add the group types together.
+Outputs go to `generated-artifacts/reconciliation/latest/`: `accounts.csv`, `exceptions.csv`, `aum.csv`, `source-coverage.csv`, `report.json`, `methodology.md`, `exceptions-summary.html` and `manifest.json`. Generated files are excluded from Git/deployment. Database batch and report IDs travel with the exports. Advisor, custodian, and total rows in `aum.csv` are alternative rollups; do not add the group types together.
+
+### Automatic load-to-report workflow
+
+```sh
+# Load the five files already in the root data folder and generate every report.
+pnpm --filter @workspace/scripts load-data
+
+# Or load a complete weekly snapshot; relative paths are relative to the repository root.
+pnpm --filter @workspace/scripts load-data data/2026-11-13
+```
+
+Supply exactly one file for each existing source role in the selected folder, using the existing filename prefixes. A weekly folder must contain all five files; unchanged Salesforce/reference files may be supplied again. The workflow does not mix files from different import batches.
+
+1. Validate and load raw/clean data transactionally, reusing identical batches safely.
+2. Reconcile the **exact batch ID returned by that load**, not whichever batch happens to be newest later.
+3. Generate detailed reports and a plain-language exception checklist explaining what happened, why it matters, the next step and the effect on the total. Every exception is included. Closed historical absences remain informational.
+4. Write a complete run under `generated-artifacts/reconciliation/runs/<batch>/<report>/<run>/`, including SHA-256 checksums and completion metadata.
+5. Atomically switch `latest` to that complete run. It means the most recently completed report publication, including any deliberately regenerated historical batch—not necessarily the newest database import.
+
+On import failure no report is published. If reconciliation or file generation fails **after the import committed**, the command exits unsuccessfully and identifies the saved batch; the data is retained and the previous latest report is preserved. Retry with `pnpm --filter @workspace/scripts reconcile <batch-uuid>`. An interrupted attempt may leave staging files, but never publishes them as a completed report. No earlier successful run is overwritten.
+
+This is an application loading workflow, not a folder watcher, database trigger or scheduler. Direct SQL/manual imports do not invoke it. The app continues to read the latest database batch and refreshes database reports once a minute while active. Interactive preview uploads remain temporary, with automatic default-report refresh disabled.
+
+```sh
+pnpm --filter @workspace/scripts test
+pnpm --filter @workspace/reconciliation test
+```
 
 ## Model and judgment calls
 
@@ -150,7 +177,7 @@ pnpm --filter @workspace/ingestion test
 
 See [the data model documentation](docs/data-model.md) for the exact mapping, table grains, lineage, counts, quality rules and example SQL.
 
-The default UI/API queries one warehouse batch in a read-only repeatable-read transaction; it does not sum historical imports. Interactive uploads remain session-only and do not update the warehouse. Database ingestion remains the explicit repository-file loading command above. No raw database payloads or full Tax IDs are exposed by the app.
+The default UI/API queries one warehouse batch in a read-only repeatable-read transaction; it does not sum historical imports. Interactive uploads remain session-only and do not update the warehouse. Database ingestion uses the load-to-report workflow above. No raw database payloads or full Tax IDs are exposed by the app.
 
 ## Deliberate limitations
 
