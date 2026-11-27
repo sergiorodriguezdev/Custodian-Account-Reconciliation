@@ -1,0 +1,116 @@
+# Accord — custodian account reconciliation
+
+A small, read-only Operations workbench for comparing weekly Fidelity and Schwab account files with Salesforce financial accounts and households.
+
+## Use the tool
+
+The app opens with the five supplied assessment files already loaded.
+
+- **Overview**: matching coverage, provisional AUM, priority exceptions and source freshness.
+- **Accounts**: search and filter accounts; open a record to compare the source and CRM, inspect suggested matches and trace the original file rows.
+- **Exceptions**: prioritize and filter issues, with explanations and recommended next actions. There is deliberately no “approve everything” or CRM writeback action.
+- **Advisors**: custodian-scoped advisor attribution, Fidelity/Schwab subtotals and an explicit Unassigned bucket.
+- **Sources**: inspect file fingerprints and upload a replacement set of all five CSVs. Optionally specify a reference date.
+- **Methodology**: the actual rules used by the engine, including scope and limitations.
+
+**Uploads are session-only.** Their contents are sent to this application's server for processing, not to an AI provider. They are not saved to a database or filesystem. Export the report before reloading. Reloading returns to the supplied dataset. Export creates masked accounts CSV, exceptions CSV and a complete JSON report in the browser.
+
+This is an unauthenticated assessment demo. Use synthetic/de-identified data only. It is not ready to handle real client records.
+
+## Results for the supplied files
+
+Reference date: **2026-11-06**, the latest valid custodian valuation date.
+
+| Measure | Result |
+|---|---:|
+| Custodian source rows | 65 |
+| Unique custodian accounts | 64 |
+| Salesforce financial accounts | 63 |
+| Exact account + custodian matches | 59 |
+| Unmatched custodian accounts | 5 |
+| CRM-only accounts, including one closed historical record | 4 |
+| Duplicate source rows removed from aggregation | 1 |
+| Accounts excluded for unavailable balances | 1 |
+| Provisional reported net balances | **$68,985,917.34** |
+| Advisor-attributed portion | **$66,579,481.42** |
+| Unassigned portion | **$2,406,435.92** |
+
+| Advisor from custodian rep mapping | Provisional AUM |
+|---|---:|
+| Tom Alvarez | $18,787,229.80 |
+| Dana Whitfield | $17,084,275.44 |
+| Marcus Lee | $15,662,603.12 |
+| Priya Nair | $15,045,373.06 |
+| Unassigned | $2,406,435.92 |
+
+**These are not common-date or certified regulatory/billable AUM figures.** Fidelity is valued November 6 and Schwab October 30. At the selected reference date, all 20 Schwab positions are seven calendar days old and flagged as stale. Negative values reduce net balances rather than becoming positive assets. Changing the reference date changes freshness decisions, not the underlying source dates.
+
+The default report has 37 exceptions, 12 high priority. An exception is an issue, not necessarily a distinct account: an account can have multiple issues. “Matched” establishes an account identity link, not that every field is correct. The report separates 36 clean matched accounts from matched accounts with exceptions.
+
+## Model and judgment calls
+
+1. **Identity**: normalize account numbers by trimming, uppercasing and removing spaces and hyphens only; preserve letters and leading zeros. The composite identity is `(custodian, normalized account number)`. Never coerce an account number to a number.
+2. **CRM relationships**: a financial account belongs to a household; its CRM advisor comes from that household. Custodian accounts carry an advisor rep code. The rep mapping is also scoped to custodian.
+3. **Automatic matches**: require a unique exact composite-key match. Multiple CRM records sharing the key are ambiguous, not arbitrarily selected.
+4. **Suggestions**: a wrong-custodian exact number, single-character typo/transposition, or shared household name can generate manual-review candidates, never an automatic link. SSN suffixes are not identity proof.
+5. **AUM**: aggregate each unique custodian account once using exact integer cents. Retain valid negative balances. Include valid unmatched accounts because their assets still exist at the custodian; label the total provisional.
+6. **Duplicates**: collapse exact repeated rows, preserving source references. If rows with the same key differ, exclude that group's balance instead of choosing an arbitrary snapshot.
+7. **Missing data**: missing/invalid balances, invalid identifiers and future/invalid valuation dates are excluded explicitly, never converted to zero. Unknown or conflicting rep mappings contribute to Unassigned.
+8. **Lifecycle**: Closed/Transferring CRM status cannot erase an actual custodian balance. A missing custodian account does not prove closure. A transfer note is not proof that settlement finished.
+9. **Freshness**: the default reference date is derived from the data for reproducibility, not the machine clock. At least seven calendar days old is stale. Users can select a later reference date. The Salesforce files lack export/last-modified timestamps, so CRM age is unknown; `CreatedDate` is not a freshness proxy.
+
+## Safe AI use
+
+AI assisted implementation; **the running application does not use a language model**. Financial reconciliation is deterministic, inspectable and testable without probabilistic judgments or external AI calls.
+
+One supplied Salesforce note contains an instruction directed at an AI assistant. That note is treated as untrusted source data, flagged for review and kept out of matching, financial calculations and approval logic. The app has no automatic resolution mechanism. The instruction-like-text detector is illustrative; the security boundary is never executing or obeying source text, not the completeness of a regular expression.
+
+Additional controls:
+
+- SSNs, tax IDs and household emails are not returned to the browser.
+- Account numbers are masked to their last four characters.
+- File names are display metadata, not filesystem paths.
+- Strict CSV parsing rejects malformed quoting, repeated headers and missing columns without echoing sensitive rows into errors.
+- Limits: five files, 1.5 MB per file, 2,500 data records per file, 8 MB JSON request body and bounded record size.
+- Input and output schemas are validated; exact-cent arithmetic checks overflow.
+- No uploaded file contents or CSV parser errors are logged.
+- Source text renders as plain text, not executable HTML.
+- CSV exports neutralize formula-leading text.
+- Responses use `Cache-Control: no-store`; the API does not enable permissive cross-origin access.
+- Stable report fingerprints include the source hashes, reference date and policy version; generation time is separate.
+
+## Run and check
+
+Use the configured API and web workflows for the application:
+
+```sh
+pnpm --filter @workspace/api-server run dev
+pnpm --filter @workspace/reconcile run dev
+```
+
+Those services require their workflow-provided `PORT` and `BASE_PATH` settings. The frontend uses the shared `/api` service through the project router.
+
+```sh
+pnpm run typecheck
+pnpm --filter @workspace/api-server test
+pnpm --filter @workspace/api-spec run codegen
+```
+
+The domain tests cover independently calculated sample totals, duplicate and conflicting snapshots, ambiguous CRM records, advisor mapping conflicts, unknown reps, exact money parsing, date validation, future valuations, malformed inputs, privacy, stable fingerprints and instruction-like text that must not affect decisions.
+
+## Structure
+
+- `artifacts/reconcile/`: React/Vite frontend.
+- `artifacts/api-server/src/reconciliation/`: pure reconciliation engine, CSV validation, matching rules, methodology and unit tests.
+- `artifacts/api-server/src/routes/reconciliation.ts`: validated read-only analysis endpoints.
+- `artifacts/api-server/data/`: original small assessment fixtures; server-side only, never public static files.
+- `lib/api-spec/openapi.yaml`: API source of truth.
+- `lib/api-client-react/` and `lib/api-zod/`: generated clients and runtime validation.
+
+No database is needed for this version: the tool produces a report from a self-contained set of exports rather than pretending to be an authoritative CRM or retaining sensitive uploads.
+
+## Deliberate limitations
+
+No live custodian/Salesforce integration, authentication, persistent run history, reviewer sign-off, saved exception resolution, schema-mapping editor, or certified compliance claim is included. Names are only conservative review signals; account registration aliases are explicitly enumerated rather than guessed. Only the supplied USD format is supported.
+
+Before using real client data, add authenticated access, tenant isolation, an approved storage/retention policy, operational request/concurrency limits, access auditing and a real review/approval workflow. Before treating the result as firm AUM, obtain synchronized snapshots and an agreed inclusion policy for transfers, margin, closed accounts and billable assets.

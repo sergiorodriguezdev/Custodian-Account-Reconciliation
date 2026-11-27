@@ -1,0 +1,231 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /reconciliation:
+    get:
+      operationId: getReconciliation
+      summary: Reconcile the supplied assessment files
+      tags: [reconciliation]
+      responses:
+        "200":
+          description: Deterministic reconciliation report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconciliationReport"
+    post:
+      operationId: analyzeReconciliation
+      summary: Analyze five CSV files without persisting the uploaded files
+      tags: [reconciliation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReconciliationInput"
+      responses:
+        "200":
+          description: Reconciliation report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconciliationReport"
+        "400":
+          description: Invalid files
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputError"
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    InputError:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+    CsvInput:
+      type: object
+      required: [role, name, content]
+      properties:
+        role:
+          type: string
+          enum: [fidelity, schwab, financialAccounts, households, repCodes]
+        name: {type: string, minLength: 1, maxLength: 200}
+        content: {type: string, minLength: 1, maxLength: 1500000}
+    ReconciliationInput:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: {$ref: "#/components/schemas/CsvInput"}
+        referenceDate:
+          type: string
+          description: ISO date; defaults to the latest valid custodian balance date
+    ReconciliationReport:
+      type: object
+      required: [id, generatedAt, referenceDate, datasetLabel, summary, sources, accounts, exceptions, advisors, rules, warnings]
+      properties:
+        id: {type: string}
+        generatedAt: {type: string}
+        referenceDate: {type: string}
+        datasetLabel: {type: string}
+        summary: {$ref: "#/components/schemas/ReportSummary"}
+        sources:
+          type: array
+          items: {$ref: "#/components/schemas/SourceFile"}
+        accounts:
+          type: array
+          items: {$ref: "#/components/schemas/ReconciledAccount"}
+        exceptions:
+          type: array
+          items: {$ref: "#/components/schemas/AccountException"}
+        advisors:
+          type: array
+          items: {$ref: "#/components/schemas/AdvisorAum"}
+        rules:
+          type: array
+          items: {$ref: "#/components/schemas/MethodRule"}
+        warnings:
+          type: array
+          items: {type: string}
+    ReportSummary:
+      type: object
+      required: [custodianRows, uniqueAccounts, crmAccounts, matchedAccounts, cleanAccounts, unmatchedCustodian, crmOnly, exceptionCount, highPriority, totalAumCents, assignedAumCents, unassignedAumCents, excludedAccounts, duplicateRows, mixedDates, matchRate]
+      properties:
+        custodianRows: {type: integer}
+        uniqueAccounts: {type: integer}
+        crmAccounts: {type: integer}
+        matchedAccounts: {type: integer}
+        cleanAccounts: {type: integer}
+        unmatchedCustodian: {type: integer}
+        crmOnly: {type: integer}
+        exceptionCount: {type: integer}
+        highPriority: {type: integer}
+        totalAumCents: {type: integer}
+        assignedAumCents: {type: integer}
+        unassignedAumCents: {type: integer}
+        excludedAccounts: {type: integer}
+        duplicateRows: {type: integer}
+        mixedDates: {type: boolean}
+        matchRate: {type: number}
+    SourceFile:
+      type: object
+      required: [role, name, rowCount, custodian, asOf, ageDays, status, sha256]
+      properties:
+        role: {type: string}
+        name: {type: string}
+        rowCount: {type: integer}
+        custodian: {type: ["string", "null"]}
+        asOf: {type: ["string", "null"]}
+        ageDays: {type: ["integer", "null"]}
+        status: {type: string, enum: [current, stale, reference, invalid]}
+        sha256: {type: string}
+    ReconciledAccount:
+      type: object
+      required: [id, accountNumber, custodian, owner, registration, sourceRegistration, balanceCents, asOf, advisor, repCode, crmAdvisor, household, crmId, crmStatus, crmRegistration, matchStatus, matchReason, aumIncluded, exclusionReason, sourceRows, exceptionIds, candidates]
+      properties:
+        id: {type: string}
+        accountNumber: {type: string, description: Masked account identifier}
+        custodian: {type: string}
+        owner: {type: string}
+        registration: {type: string}
+        sourceRegistration: {type: string}
+        balanceCents: {type: ["integer", "null"]}
+        asOf: {type: ["string", "null"]}
+        advisor: {type: string}
+        repCode: {type: string}
+        crmAdvisor: {type: ["string", "null"]}
+        household: {type: ["string", "null"]}
+        crmId: {type: ["string", "null"]}
+        crmStatus: {type: ["string", "null"]}
+        crmRegistration: {type: ["string", "null"]}
+        matchStatus: {type: string, enum: [matched, unmatched, ambiguous, crm_only]}
+        matchReason: {type: string}
+        aumIncluded: {type: boolean}
+        exclusionReason: {type: ["string", "null"]}
+        sourceRows:
+          type: array
+          items: {$ref: "#/components/schemas/SourceReference"}
+        exceptionIds:
+          type: array
+          items: {type: string}
+        candidates:
+          type: array
+          items: {$ref: "#/components/schemas/MatchCandidate"}
+    SourceReference:
+      type: object
+      required: [file, row]
+      properties:
+        file: {type: string}
+        row: {type: integer}
+    MatchCandidate:
+      type: object
+      required: [crmId, accountNumber, custodian, household, reason]
+      properties:
+        crmId: {type: string}
+        accountNumber: {type: string}
+        custodian: {type: string}
+        household: {type: string}
+        reason: {type: string}
+    AccountException:
+      type: object
+      required: [id, accountId, code, severity, title, detail, recommendation, category]
+      properties:
+        id: {type: string}
+        accountId: {type: string}
+        code: {type: string}
+        severity: {type: string, enum: [high, medium, low]}
+        title: {type: string}
+        detail: {type: string}
+        recommendation: {type: string}
+        category: {type: string, enum: [matching, data_quality, ownership, freshness, security, lifecycle]}
+    AdvisorAum:
+      type: object
+      required: [name, accountCount, aumCents, fidelityCents, schwabCents, exceptionAccounts]
+      properties:
+        name: {type: string}
+        accountCount: {type: integer}
+        aumCents: {type: integer}
+        fidelityCents: {type: integer}
+        schwabCents: {type: integer}
+        exceptionAccounts: {type: integer}
+    MethodRule:
+      type: object
+      required: [title, description]
+      properties:
+        title: {type: string}
+        description: {type: string}
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+

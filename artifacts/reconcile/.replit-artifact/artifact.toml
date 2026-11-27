@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Accord | Account Reconciliation"
+description = "A read-only operations workbench for reconciling Fidelity and Schwab account files against Salesforce, with explainable matching, advisor AUM, data freshness checks and a traceable exception queue."
+version = "1.0.0"
+id = "artifacts/reconcile"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22537
+
+[services.development]
+run = "pnpm --filter @workspace/reconcile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/reconcile", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/reconcile/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22537"
+BASE_PATH = "/"
