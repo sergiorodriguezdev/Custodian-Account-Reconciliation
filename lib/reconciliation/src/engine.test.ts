@@ -6,6 +6,7 @@ import { stringify } from "csv-stringify/sync";
 import type { CsvInput } from "@workspace/api-zod";
 import { reconcile } from "./engine";
 import { isoDate, normalizeAccount, parseMoney } from "./inputs";
+import { accountsCsv, aumCsv, exceptionsCsv, sourceCoverageCsv } from "./exports";
 
 const names: Record<CsvInput["role"], string> = {
   fidelity: "fidelity_accounts_2026-11-06_1795802873008.csv",
@@ -16,7 +17,7 @@ const names: Record<CsvInput["role"], string> = {
 };
 const fixtures = (): CsvInput[] => Object.entries(names).map(([role, name]) => ({
   role: role as CsvInput["role"], name,
-  content: readFileSync(new URL(`../../../../data/${name}`, import.meta.url), "utf8"),
+  content: readFileSync(new URL(`../../../data/${name}`, import.meta.url), "utf8"),
 }));
 const mutate = (files: CsvInput[], role: CsvInput["role"], fn: (rows: Record<string, string>[]) => void) => {
   const file = files.find(f => f.role === role)!;
@@ -24,6 +25,83 @@ const mutate = (files: CsvInput[], role: CsvInput["role"], fn: (rows: Record<str
   fn(rows);
   file.content = stringify(rows, { header: true });
 };
+
+test("every source account row inherits exactly one explained logical status, including the duplicate", () => {
+  const report = reconcile(fixtures());
+  assert.equal(report.accounts.length, 68);
+  assert.deepEqual(Object.fromEntries(report.statusCounts.map(row => [row.status, row.count])), {
+    matched: 36, matched_with_exceptions: 20, custodian_only: 5, salesforce_only: 4, conflicting: 3,
+  });
+  assert.equal(report.sourceAccountStatuses.length, 128);
+  assert.equal(new Set(report.sourceAccountStatuses.map(row => `${row.source}:${row.row}`)).size, 128);
+  assert.deepEqual(Object.fromEntries(["Fidelity", "Schwab", "Salesforce"].map(source => [
+    source, report.sourceAccountStatuses.filter(row => row.source === source).length,
+  ])), { Fidelity: 45, Schwab: 20, Salesforce: 63 });
+  for (const row of report.sourceAccountStatuses) {
+    const account = report.accounts.find(account => account.id === row.logicalAccountId)!;
+    assert.ok(account);
+    assert.equal(row.status, account.reconciliationStatus);
+    assert.equal(row.reason, account.statusReason);
+    assert.ok(row.reason.length > 20);
+  }
+  const duplicate = report.exceptions.find(e => e.code === "exact_duplicate")!;
+  assert.equal(report.sourceAccountStatuses.filter(row => row.logicalAccountId === duplicate.accountId && row.source === "Fidelity").length, 2);
+});
+
+test("custodian and advisor rollups cross-foot and never invent a common valuation date", () => {
+  const report = reconcile(fixtures());
+  assert.deepEqual(report.custodians.map(c => [c.name, c.aumCents, c.asOfDates, c.includedAccounts, c.excludedAccounts]), [
+    ["Fidelity", 4_646_812_077, ["2026-11-06"], 43, 1],
+    ["Schwab", 2_251_779_657, ["2026-10-30"], 20, 0],
+  ]);
+  assert.equal(report.valuation.asOf, null);
+  assert.equal(report.valuation.earliestDate, "2026-10-30");
+  assert.equal(report.valuation.latestDate, "2026-11-06");
+  assert.equal(report.valuation.mixedDates, true);
+  assert.equal(report.custodians.reduce((sum, row) => sum + row.aumCents, 0), report.summary.totalAumCents);
+  for (const advisor of report.advisors) assert.equal(advisor.aumCents, advisor.fidelityCents + advisor.schwabCents);
+});
+
+test("likely wrong-custodian and typo counterparts are explained without turning suggestions into matches", () => {
+  const report = reconcile(fixtures());
+  const delgado = report.accounts.find(account => account.custodian === "Fidelity" && account.accountNumber.endsWith("4738"))!;
+  assert.equal(delgado.reconciliationStatus, "custodian_only");
+  assert.equal(delgado.crmId, null);
+  assert.ok(report.exceptions.find(exception => exception.accountId === delgado.id && exception.code === "custodian_only")!.detail.includes("different custodian"));
+  const nguyen = report.accounts.find(account => account.custodian === "Schwab" && account.accountNumber.endsWith("5469") && account.matchStatus === "unmatched")!;
+  assert.equal(nguyen.reconciliationStatus, "custodian_only");
+  assert.ok(report.exceptions.find(exception => exception.accountId === nguyen.id && exception.code === "custodian_only")!.detail.includes("One-character"));
+  const counterpart = report.accounts.find(account => account.custodian === "Schwab" && account.accountNumber.endsWith("4738") && account.matchStatus === "crm_only")!;
+  assert.ok(report.exceptions.find(exception => exception.accountId === counterpart.id)!.detail.includes("potential counterpart"));
+});
+
+test("reports preserve signed numeric amounts and protect untrusted spreadsheet text", () => {
+  const files = fixtures();
+  mutate(files, "schwab", rows => { rows[0]!.account_title = "=HYPERLINK(\"https://example.invalid\")"; });
+  const report = reconcile(files);
+  const accounts = parse(accountsCsv(report), { columns: true }) as Record<string, string>[];
+  assert.ok(accounts.some(row => row.Owner!.startsWith("'=HYPERLINK")));
+  const negative = accounts.find(row => Number(row["Balance cents"]) < 0)!;
+  assert.match(negative["Balance USD"]!, /^-\d+\.\d{2}$/);
+  assert.equal(Number(negative["Balance USD"]) * 100, Number(negative["Balance cents"]));
+  const missing = accounts.find(row => row["Balance cents"] === "" && row.Custodian === "Fidelity")!;
+  assert.equal(missing["Balance USD"], "");
+  assert.equal((parse(sourceCoverageCsv(report), { columns: true }) as unknown[]).length, 128);
+  assert.equal((parse(exceptionsCsv(report), { columns: true }) as unknown[]).length, report.exceptions.length);
+  assert.equal((parse(aumCsv(report), { columns: true }) as unknown[]).length, 8);
+});
+
+test("an ambiguous CRM key still covers all original CRM rows and never selects a CRM winner", () => {
+  const files = fixtures();
+  mutate(files, "financialAccounts", rows => rows.push({ ...rows[0]!, Id: "duplicate-test-id" }));
+  const report = reconcile(files);
+  assert.equal(report.sourceAccountStatuses.length, 129);
+  const ambiguous = report.accounts.find(account => account.matchStatus === "ambiguous")!;
+  assert.equal(ambiguous.reconciliationStatus, "conflicting");
+  assert.equal(ambiguous.crmId, null);
+  assert.equal(ambiguous.candidates.length, 2);
+  assert.equal(report.sourceAccountStatuses.filter(row => row.source === "Salesforce" && row.logicalAccountId === ambiguous.id).length, 2);
+});
 
 test("supplied dataset has independently calculated exact-cent totals and no double counting", () => {
   const report = reconcile(fixtures());

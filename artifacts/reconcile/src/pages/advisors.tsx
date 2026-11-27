@@ -2,7 +2,7 @@ import type { ReconciliationReport } from "@workspace/api-client-react";
 import { WithReport } from "@/components/with-report";
 import { EmptyRow, PageHeader, Stat, td, th } from "@/components/bits";
 import { cn } from "@/lib/utils";
-import { fmtInt, fmtPct, fmtUsd } from "@/lib/report";
+import { fmtDate, fmtInt, fmtPct, fmtUsd } from "@/lib/report";
 
 function Body({ r }: { r: ReconciliationReport }) {
   const list = [...r.advisors].sort((a, b) => b.aumCents - a.aumCents);
@@ -16,10 +16,28 @@ function Body({ r }: { r: ReconciliationReport }) {
         Provisional, custodian-reported net balances. Accounts whose rep code has no mapping roll up to Unassigned rather than being guessed.
       </PageHeader>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-4">
-        <Stat label="Advisors" value={fmtInt(list.length)} />
+        <Stat label="Advisors" value={fmtInt(list.filter(a => a.name !== "Unassigned").length)} sub="Plus a separate Unassigned bucket" />
         <Stat label="Total AUM" value={fmtUsd(r.summary.totalAumCents)} delay={40} />
         <Stat label="Fidelity" value={fmtUsd(fid)} sub={fmtPct((fid / total) * 100)} delay={80} />
         <Stat label="Schwab" value={fmtUsd(sch)} sub={fmtPct((sch / total) * 100)} delay={120} />
+      </div>
+      <div className="rounded-md border border-border bg-card p-4 text-sm">
+        <p className="font-medium">Valuation dates, not the report generation date</p>
+        <p className="mt-1 text-muted-foreground">{r.valuation.explanation}</p>
+      </div>
+      <div className="overflow-x-auto rounded-md border border-card-border bg-card">
+        <table className="w-full min-w-[650px] text-sm" aria-label="AUM by custodian">
+          <caption className="px-3 py-3 text-left font-medium">AUM by custodian · USD</caption>
+          <thead className="border-b border-border"><tr>
+            <th className={th}>Custodian</th><th className={th}>Actual as of</th><th className={`${th} text-right`}>Net AUM</th>
+            <th className={`${th} text-right`}>Included accounts</th><th className={`${th} text-right`}>Excluded accounts</th>
+          </tr></thead>
+          <tbody className="divide-y divide-border">{r.custodians.map(custodian => <tr key={custodian.name}>
+            <td className={td}>{custodian.name}</td><td className={`${td} num text-xs`}>{custodian.asOfDates.map(date => fmtDate(date)).join("; ") || "Unknown"}</td>
+            <td className={`${td} num text-right`}>{fmtUsd(custodian.aumCents)}</td><td className={`${td} num text-right`}>{custodian.includedAccounts}</td>
+            <td className={`${td} num text-right`}>{custodian.excludedAccounts}</td>
+          </tr>)}</tbody>
+        </table>
       </div>
       <div className="rise overflow-x-auto rounded-md border border-card-border bg-card">
         <table className="w-full min-w-[820px] text-sm">
@@ -34,7 +52,7 @@ function Body({ r }: { r: ReconciliationReport }) {
               const unassigned = /unassigned/i.test(a.name);
               return (
                 <tr key={a.name} className={cn(unassigned && "bg-accent/40")} data-testid={`row-advisor-${i}`}>
-                  <td className={`${td} font-medium`}>{a.name}</td>
+                  <td className={`${td} font-medium`}>{a.name}<p className="num mt-1 text-[10px] font-normal text-muted-foreground">{a.asOfDates.join("; ") || "No included valuations"}{a.excludedAccounts ? ` · ${a.excludedAccounts} excluded` : ""}</p></td>
                   <td className={td}>
                     <div className="mt-1.5 h-2 rounded-sm bg-muted" aria-hidden>
                       <div className="grow flex h-full overflow-hidden rounded-sm" style={{ width: `${w}%`, animationDelay: `${i * 40}ms` }}>

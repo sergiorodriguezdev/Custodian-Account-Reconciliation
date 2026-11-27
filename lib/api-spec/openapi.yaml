@@ -14,9 +14,15 @@ paths:
   /reconciliation:
     get:
       operationId: getReconciliation
-      summary: Reconcile the supplied assessment files
+      summary: Reconcile the latest imported PostgreSQL batch
       tags: [reconciliation]
       responses:
+        "503":
+          description: No complete imported database batch is available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputError"
         "200":
           description: Deterministic reconciliation report
           content:
@@ -89,12 +95,24 @@ components:
           description: ISO date; defaults to the latest valid custodian balance date
     ReconciliationReport:
       type: object
-      required: [id, generatedAt, referenceDate, datasetLabel, summary, sources, accounts, exceptions, advisors, rules, warnings]
+      required: [id, generatedAt, referenceDate, datasetLabel, summary, sources, accounts, exceptions, advisors, custodians, valuation, statusDefinitions, statusCounts, sourceAccountStatuses, sourceKind, batchId, rules, warnings]
       properties:
         id: {type: string}
         generatedAt: {type: string}
         referenceDate: {type: string}
         datasetLabel: {type: string}
+        sourceKind: {type: string, enum: [database, upload]}
+        batchId: {type: ["string", "null"]}
+        valuation: {$ref: "#/components/schemas/ValuationBasis"}
+        statusDefinitions:
+          type: array
+          items: {$ref: "#/components/schemas/StatusDefinition"}
+        statusCounts:
+          type: array
+          items: {$ref: "#/components/schemas/StatusCount"}
+        sourceAccountStatuses:
+          type: array
+          items: {$ref: "#/components/schemas/SourceAccountStatus"}
         summary: {$ref: "#/components/schemas/ReportSummary"}
         sources:
           type: array
@@ -108,6 +126,9 @@ components:
         advisors:
           type: array
           items: {$ref: "#/components/schemas/AdvisorAum"}
+        custodians:
+          type: array
+          items: {$ref: "#/components/schemas/CustodianAum"}
         rules:
           type: array
           items: {$ref: "#/components/schemas/MethodRule"}
@@ -148,7 +169,7 @@ components:
         sha256: {type: string}
     ReconciledAccount:
       type: object
-      required: [id, accountNumber, custodian, owner, registration, sourceRegistration, balanceCents, asOf, advisor, repCode, crmAdvisor, household, crmId, crmStatus, crmRegistration, matchStatus, matchReason, aumIncluded, exclusionReason, sourceRows, exceptionIds, candidates]
+      required: [id, accountNumber, custodian, owner, registration, sourceRegistration, balanceCents, asOf, advisor, repCode, crmAdvisor, household, crmId, crmStatus, crmRegistration, matchStatus, matchReason, reconciliationStatus, statusReason, aumIncluded, exclusionReason, sourceRows, exceptionIds, candidates]
       properties:
         id: {type: string}
         accountNumber: {type: string, description: Masked account identifier}
@@ -167,6 +188,8 @@ components:
         crmRegistration: {type: ["string", "null"]}
         matchStatus: {type: string, enum: [matched, unmatched, ambiguous, crm_only]}
         matchReason: {type: string}
+        reconciliationStatus: {$ref: "#/components/schemas/ReconciliationStatus"}
+        statusReason: {type: string}
         aumIncluded: {type: boolean}
         exclusionReason: {type: ["string", "null"]}
         sourceRows:
@@ -180,10 +203,11 @@ components:
           items: {$ref: "#/components/schemas/MatchCandidate"}
     SourceReference:
       type: object
-      required: [file, row]
+      required: [file, row, role]
       properties:
         file: {type: string}
         row: {type: integer}
+        role: {type: string}
     MatchCandidate:
       type: object
       required: [crmId, accountNumber, custodian, household, reason]
@@ -207,7 +231,7 @@ components:
         category: {type: string, enum: [matching, data_quality, ownership, freshness, security, lifecycle]}
     AdvisorAum:
       type: object
-      required: [name, accountCount, aumCents, fidelityCents, schwabCents, exceptionAccounts]
+      required: [name, accountCount, aumCents, fidelityCents, schwabCents, exceptionAccounts, asOfDates, excludedAccounts]
       properties:
         name: {type: string}
         accountCount: {type: integer}
@@ -215,6 +239,61 @@ components:
         fidelityCents: {type: integer}
         schwabCents: {type: integer}
         exceptionAccounts: {type: integer}
+        asOfDates:
+          type: array
+          items: {type: string}
+        excludedAccounts: {type: integer}
+    ReconciliationStatus:
+      type: string
+      enum: [matched, matched_with_exceptions, custodian_only, salesforce_only, conflicting]
+    StatusDefinition:
+      type: object
+      required: [status, label, description]
+      properties:
+        status: {$ref: "#/components/schemas/ReconciliationStatus"}
+        label: {type: string}
+        description: {type: string}
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status: {$ref: "#/components/schemas/ReconciliationStatus"}
+        count: {type: integer}
+    SourceAccountStatus:
+      type: object
+      required: [source, file, row, sourceRecordId, logicalAccountId, accountNumber, status, reason]
+      properties:
+        source: {type: string, enum: [Fidelity, Schwab, Salesforce]}
+        file: {type: string}
+        row: {type: integer}
+        sourceRecordId: {type: ["string", "null"]}
+        logicalAccountId: {type: string}
+        accountNumber: {type: string}
+        status: {$ref: "#/components/schemas/ReconciliationStatus"}
+        reason: {type: string}
+    CustodianAum:
+      type: object
+      required: [name, aumCents, assignedAumCents, unassignedAumCents, accountCount, includedAccounts, excludedAccounts, asOfDates]
+      properties:
+        name: {type: string}
+        aumCents: {type: integer}
+        assignedAumCents: {type: integer}
+        unassignedAumCents: {type: integer}
+        accountCount: {type: integer}
+        includedAccounts: {type: integer}
+        excludedAccounts: {type: integer}
+        asOfDates:
+          type: array
+          items: {type: string}
+    ValuationBasis:
+      type: object
+      required: [asOf, earliestDate, latestDate, mixedDates, explanation]
+      properties:
+        asOf: {type: ["string", "null"], description: Null when no truthful single as-of date exists}
+        earliestDate: {type: ["string", "null"]}
+        latestDate: {type: ["string", "null"]}
+        mixedDates: {type: boolean}
+        explanation: {type: string}
     MethodRule:
       type: object
       required: [title, description]

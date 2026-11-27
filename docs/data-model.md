@@ -1,6 +1,6 @@
 # PostgreSQL raw and cleaned data model
 
-This implements the assessment's database-loading step. The existing React UI and reconciliation API still analyze CSV inputs; they have not been switched to this warehouse model.
+The assessment's database-loading step preserves unchanged raw inputs and builds one cleaned model for both custodians. The React UI and reconciliation API now read this warehouse model for their default report; interactive replacement-file uploads remain session-only. See [the reconciliation policy and results](reconciliation.md).
 
 ## Layers and grain
 

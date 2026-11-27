@@ -25,6 +25,17 @@ function Body({ r }: { r: ReconciliationReport }) {
       <PageHeader eyebrow={`Week ending ${fmtDate(r.referenceDate)}`} title="Weekly reconciliation">
         Custodian positions from Fidelity and Schwab, matched against the CRM by exact normalized account number and custodian. Every figure below links back to a source row.
       </PageHeader>
+      <Section title="Every account has a status" note={`${r.sourceAccountStatuses.length} source account rows · ${r.accounts.length} logical accounts`}>
+        <div className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-5">
+          {r.statusDefinitions.map(definition => (
+            <Link key={definition.status} href={`/accounts?status=${definition.status}`} title={definition.description} className="bg-card p-4 hover:bg-secondary/50">
+              <p className="text-xs text-muted-foreground">{definition.label}</p>
+              <p className="num mt-1 text-2xl">{r.statusCounts.find(count => count.status === definition.status)?.count ?? 0}</p>
+            </Link>
+          ))}
+        </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Identity matches can still have conflicting fields or other exceptions. Status definitions and judgment calls are explained in Methodology.</p>
+      </Section>
 
       {r.warnings.length > 0 && (
         <div role="alert" className="rise space-y-1.5 rounded-md border border-[hsl(38_82%_52%/0.45)] bg-accent px-4 py-3 text-sm text-accent-foreground">

@@ -44,6 +44,71 @@ export interface ReconciliationInput {
   referenceDate?: string;
 }
 
+export type ReconciliationReportSourceKind = typeof ReconciliationReportSourceKind[keyof typeof ReconciliationReportSourceKind];
+
+
+export const ReconciliationReportSourceKind = {
+  database: 'database',
+  upload: 'upload',
+} as const;
+
+export interface ValuationBasis {
+  /**
+     * Null when no truthful single as-of date exists
+     * @nullable
+     */
+  asOf: string | null;
+  /** @nullable */
+  earliestDate: string | null;
+  /** @nullable */
+  latestDate: string | null;
+  mixedDates: boolean;
+  explanation: string;
+}
+
+export type ReconciliationStatus = typeof ReconciliationStatus[keyof typeof ReconciliationStatus];
+
+
+export const ReconciliationStatus = {
+  matched: 'matched',
+  matched_with_exceptions: 'matched_with_exceptions',
+  custodian_only: 'custodian_only',
+  salesforce_only: 'salesforce_only',
+  conflicting: 'conflicting',
+} as const;
+
+export interface StatusDefinition {
+  status: ReconciliationStatus;
+  label: string;
+  description: string;
+}
+
+export interface StatusCount {
+  status: ReconciliationStatus;
+  count: number;
+}
+
+export type SourceAccountStatusSource = typeof SourceAccountStatusSource[keyof typeof SourceAccountStatusSource];
+
+
+export const SourceAccountStatusSource = {
+  Fidelity: 'Fidelity',
+  Schwab: 'Schwab',
+  Salesforce: 'Salesforce',
+} as const;
+
+export interface SourceAccountStatus {
+  source: SourceAccountStatusSource;
+  file: string;
+  row: number;
+  /** @nullable */
+  sourceRecordId: string | null;
+  logicalAccountId: string;
+  accountNumber: string;
+  status: ReconciliationStatus;
+  reason: string;
+}
+
 export interface ReportSummary {
   custodianRows: number;
   uniqueAccounts: number;
@@ -100,6 +165,7 @@ export const ReconciledAccountMatchStatus = {
 export interface SourceReference {
   file: string;
   row: number;
+  role: string;
 }
 
 export interface MatchCandidate {
@@ -136,6 +202,8 @@ export interface ReconciledAccount {
   crmRegistration: string | null;
   matchStatus: ReconciledAccountMatchStatus;
   matchReason: string;
+  reconciliationStatus: ReconciliationStatus;
+  statusReason: string;
   aumIncluded: boolean;
   /** @nullable */
   exclusionReason: string | null;
@@ -183,6 +251,19 @@ export interface AdvisorAum {
   fidelityCents: number;
   schwabCents: number;
   exceptionAccounts: number;
+  asOfDates: string[];
+  excludedAccounts: number;
+}
+
+export interface CustodianAum {
+  name: string;
+  aumCents: number;
+  assignedAumCents: number;
+  unassignedAumCents: number;
+  accountCount: number;
+  includedAccounts: number;
+  excludedAccounts: number;
+  asOfDates: string[];
 }
 
 export interface MethodRule {
@@ -195,11 +276,19 @@ export interface ReconciliationReport {
   generatedAt: string;
   referenceDate: string;
   datasetLabel: string;
+  sourceKind: ReconciliationReportSourceKind;
+  /** @nullable */
+  batchId: string | null;
+  valuation: ValuationBasis;
+  statusDefinitions: StatusDefinition[];
+  statusCounts: StatusCount[];
+  sourceAccountStatuses: SourceAccountStatus[];
   summary: ReportSummary;
   sources: SourceFile[];
   accounts: ReconciledAccount[];
   exceptions: AccountException[];
   advisors: AdvisorAum[];
+  custodians: CustodianAum[];
   rules: MethodRule[];
   warnings: string[];
 }

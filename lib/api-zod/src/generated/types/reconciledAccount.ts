@@ -7,6 +7,7 @@
  */
 import type { MatchCandidate } from './matchCandidate';
 import type { ReconciledAccountMatchStatus } from './reconciledAccountMatchStatus';
+import type { ReconciliationStatus } from './reconciliationStatus';
 import type { SourceReference } from './sourceReference';
 
 export interface ReconciledAccount {
@@ -35,6 +36,8 @@ export interface ReconciledAccount {
   crmRegistration: string | null;
   matchStatus: ReconciledAccountMatchStatus;
   matchReason: string;
+  reconciliationStatus: ReconciliationStatus;
+  statusReason: string;
   aumIncluded: boolean;
   /** @nullable */
   exclusionReason: string | null;

@@ -31,6 +31,10 @@ export function SeverityPill({ s }: { s: string }) {
 }
 
 const MATCH: Record<string, string> = {
+  conflicting: "text-destructive bg-destructive/10 border-destructive/30",
+  matched_with_exceptions: "text-[hsl(28_75%_30%)] bg-[hsl(38_82%_52%/0.14)] border-[hsl(38_82%_52%/0.4)]",
+  custodian_only: "text-destructive bg-destructive/10 border-destructive/30",
+  salesforce_only: "text-primary bg-primary/10 border-primary/25",
   matched: "text-[hsl(150_40%_28%)] bg-[hsl(150_35%_40%/0.1)] border-[hsl(150_35%_40%/0.3)] dark:text-[hsl(150_40%_65%)]",
   unmatched: "text-destructive bg-destructive/10 border-destructive/30",
   ambiguous: "text-[hsl(28_75%_30%)] bg-[hsl(38_82%_52%/0.14)] border-[hsl(38_82%_52%/0.4)] dark:text-[hsl(38_80%_70%)]",

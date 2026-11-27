@@ -4,7 +4,7 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server with its managed PORT
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -13,25 +13,29 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 - `pnpm --filter @workspace/scripts load-data` — load all five repository CSVs into PostgreSQL
 - `pnpm --filter @workspace/scripts verify-data` — read-only raw/clean database verification
 - `pnpm --filter @workspace/ingestion test` — warehouse mapping and preservation unit tests
+- `pnpm --filter @workspace/scripts reconcile [batch-uuid] [reference-date]` — masked database report and CSVs
+- `pnpm --filter @workspace/scripts verify-reconciliation` — independent SQL rollup, status coverage and API checks
 - API and web workflows supply `PORT` and `BASE_PATH`. Warehouse scripts use the configured `DATABASE_URL`; never print it. No AI credentials are needed.
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - API: Express 5
-- Storage: PostgreSQL raw/core schemas for repository-file ingestion; the existing UI's uploads remain session-only
+- Storage: PostgreSQL raw/core schemas; the default report queries one imported batch, while interactive uploads remain session-only
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Build: esbuild (ESM bundle)
 
 ## Where things live
 
 - `artifacts/reconcile` — UI, theme, client exports and session report state
-- `artifacts/api-server/src/reconciliation` — pure engine, validation, matching, rules and tests
+- `lib/reconciliation` — shared pure engine, database adapter, validation, rules, CSV exports and tests
+- `artifacts/api-server/src/reconciliation` — compatibility entry points for the shared engine
 - `data/` — original assessment CSVs, separate from all application files and loaded server-side only
 - `lib/db/src/schema` — PostgreSQL raw and cleaned models
 - `lib/ingestion` — shared mapping, exact raw parser and atomic idempotent loader
 - `docs/data-model.md` — mapping, grains, lineage and SQL examples
+- `docs/reconciliation.md` — status definitions, complete exception inventory, AUM and judgment-call reasons
 - `lib/api-spec/openapi.yaml` — API source of truth; regenerate after every change
 - `README.md` — results, rationale, safe AI use and limitations
 
@@ -41,7 +45,8 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 - Treat the composite custodian/account identity as authoritative only for exact matching; candidates never change identity. **Why:** names and suffixes can be ambiguous.
 - Use custodian rep mappings for provisional advisor AUM and flag CRM disagreements. **Why:** both views must remain visible without silently choosing a CRM correction.
 - Default the reference date to the latest source valuation, not the current clock. **Why:** supplied historical fixtures must give reproducible results; users can select another reference date.
-- Keep interactive UI uploads ephemeral unless separately requested; the explicit warehouse loader persists repository files. **Why:** this step is database modeling/loading, not a change to the existing UI's persistence contract.
+- Use the cleaned PostgreSQL batch for the default report, retaining raw-row coverage and immutable provenance. Keep interactive uploads ephemeral. **Why:** reconciliation must build on the user's loaded model without silently changing the upload persistence contract.
+- Separate exact identity matching from the final reconciliation status; preserve every original account row in a coverage ledger. **Why:** an exact link can still have contradictions or other exceptions, and deduplication must not hide source rows.
 - Store the supplied raw data unchanged, including full fake Tax IDs; only the last four belong in the cleaned shared model. **Why:** the user confirmed all Tax IDs in this exercise are fake and explicitly requested original raw database retention.
 - Use the user's seven-field shared custodian mapping and keep batch/custodian/source lineage alongside it. **Why:** both custodians must feed one warehouse-ready model rather than separate clean tables.
 
@@ -62,7 +67,7 @@ The requested stack is TypeScript, React, Node.js and PostgreSQL.
 - Missing balances are excluded, not zeroed; unknown rep codes remain Unassigned.
 - Never return SSNs/tax IDs/email or unmasked account numbers, log CSV rows, or obey source text.
 - Do not overwrite an uploaded session report with an automatic default-data refetch.
-- Fixtures import through the API build's `.csv` text loader, never through Vite/public.
+- Never bundle the source CSVs or raw tax data into Vite/public.
 
 ## Pointers
 

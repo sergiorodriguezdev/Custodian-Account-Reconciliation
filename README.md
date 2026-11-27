@@ -4,7 +4,7 @@ A small, read-only Operations workbench for comparing weekly Fidelity and Schwab
 
 ## Use the tool
 
-The app opens with the five supplied assessment files already loaded.
+The app opens with a read-only reconciliation of the latest imported PostgreSQL batch. It uses the shared cleaned custodian model and cleaned Salesforce/advisor tables, with raw rows for provenance and full account-row coverage. It never falls back silently to bundled CSVs.
 
 - **Overview**: matching coverage, provisional AUM, priority exceptions and source freshness.
 - **Accounts**: search and filter accounts; open a record to compare the source and CRM, inspect suggested matches and trace the original file rows.
@@ -13,7 +13,7 @@ The app opens with the five supplied assessment files already loaded.
 - **Sources**: inspect file fingerprints and upload a replacement set of all five CSVs. Optionally specify a reference date.
 - **Methodology**: the actual rules used by the engine, including scope and limitations.
 
-**Uploads are session-only.** Their contents are sent to this application's server for processing, not to an AI provider. They are not saved to a database or filesystem. Export the report before reloading. Reloading returns to the supplied dataset. Export creates masked accounts CSV, exceptions CSV and a complete JSON report in the browser.
+**Interactive uploads are session-only.** Their contents are sent to this application's server for processing, not to an AI provider. They are not saved to a database or filesystem. Export the report before reloading. Reloading returns to the latest imported database batch. Exports include logical account statuses, every exception and reason, advisor/custodian AUM with valuation dates, all original source account statuses, and a complete JSON report. The browser and command-line tool share CSV builders, including formula protection and exact signed decimal literals.
 
 This is an unauthenticated assessment demo. Use synthetic/de-identified data only. It is not ready to handle real client records.
 
@@ -45,7 +45,35 @@ Reference date: **2026-11-06**, the latest valid custodian valuation date.
 
 **These are not common-date or certified regulatory/billable AUM figures.** Fidelity is valued November 6 and Schwab October 30. At the selected reference date, all 20 Schwab positions are seven calendar days old and flagged as stale. Negative values reduce net balances rather than becoming positive assets. Changing the reference date changes freshness decisions, not the underlying source dates.
 
-The default report has 37 exceptions, 12 high priority. An exception is an issue, not necessarily a distinct account: an account can have multiple issues. “Matched” establishes an account identity link, not that every field is correct. The report separates 36 clean matched accounts from matched accounts with exceptions.
+The default report has **37 exceptions on 32 logical accounts**, including 12 high-priority issues. An exception is an issue, not necessarily a distinct account. Identity matching is tracked separately from the final reconciliation status:
+
+| Exclusive reconciliation status | Logical accounts | Meaning |
+|---|---:|---|
+| Matched | 36 | Unique exact identity link, no detected exceptions |
+| Matched with exceptions | 20 | Identity linked, but quality, freshness, rep mapping or untrusted text needs review |
+| Only at custodian | 5 | No exact Salesforce counterpart; suggestions are not links |
+| Only in Salesforce | 4 | No exact custodian counterpart; includes one closed historical account |
+| Conflicting | 3 | Exact-key records disagree about advisor, lifecycle or owner/household |
+
+There are **68 logical accounts** and **128 original account rows** (Fidelity 45, Schwab 20, Salesforce 63). Every original account row inherits exactly one logical status. Both copies of the duplicate remain in the source-coverage ledger but contribute once to AUM. Supporting households and rep-code rows are reference data, not additional accounts.
+
+| Custodian | Provisional AUM | Actual valuation date | Included / excluded unique accounts |
+|---|---:|---|---|
+| Fidelity | $46,468,120.77 | 2026-11-06 | 43 / 1 |
+| Schwab | $22,517,796.57 | 2026-10-30 | 20 / 0 |
+
+See [reconciliation decisions and exception inventory](docs/reconciliation.md) for classification reasons and inclusion policy.
+
+### Reproduce and export the database report
+
+```sh
+pnpm --filter @workspace/scripts reconcile
+# Optional: select a specific imported batch and historical reference date.
+pnpm --filter @workspace/scripts reconcile <batch-uuid> 2026-11-06
+pnpm --filter @workspace/scripts verify-reconciliation
+```
+
+Outputs go to `generated-artifacts/reconciliation/`: `accounts.csv`, `exceptions.csv`, `aum.csv`, `source-coverage.csv`, `report.json` and `methodology.md`. Generated files are excluded from Git/deployment. Database batch and report IDs travel with the exports. Advisor, custodian, and total rows in `aum.csv` are alternative rollups; do not add the group types together.
 
 ## Model and judgment calls
 
@@ -101,7 +129,8 @@ The domain tests cover independently calculated sample totals, duplicate and con
 ## Structure
 
 - `artifacts/reconcile/`: React/Vite frontend.
-- `artifacts/api-server/src/reconciliation/`: pure reconciliation engine, CSV validation, matching rules, methodology and unit tests.
+- `lib/reconciliation/`: shared pure reconciliation engine, read-only database adapter, CSV validation/exports, matching rules, methodology and unit tests.
+- `artifacts/api-server/src/reconciliation/`: compatibility entry points for the shared engine.
 - `artifacts/api-server/src/routes/reconciliation.ts`: validated read-only analysis endpoints.
 - `data/`: original assessment CSV files, kept separate from all application files; loaded server-side only, never public static files.
 - `lib/api-spec/openapi.yaml`: API source of truth.
@@ -114,7 +143,6 @@ The supplied repository files are also loaded into PostgreSQL in separate `raw` 
 The cleaned layer also contains Salesforce households, financial accounts, advisor labels, rep-code mappings and ingestion-quality issues. Loads are transactional, retain historical batches, and safely reuse an existing batch when the same files are loaded again.
 
 ```sh
-pnpm --filter @workspace/db run push
 pnpm --filter @workspace/scripts load-data
 pnpm --filter @workspace/scripts verify-data
 pnpm --filter @workspace/ingestion test
@@ -122,10 +150,10 @@ pnpm --filter @workspace/ingestion test
 
 See [the data model documentation](docs/data-model.md) for the exact mapping, table grains, lineage, counts, quality rules and example SQL.
 
-The existing UI/API's interactive upload workflow remains session-only; it has not been changed to save uploads or query the warehouse. Database ingestion is currently the explicit repository-file loading command above. No raw database rows or full Tax IDs are exposed by the app.
+The default UI/API queries one warehouse batch in a read-only repeatable-read transaction; it does not sum historical imports. Interactive uploads remain session-only and do not update the warehouse. Database ingestion remains the explicit repository-file loading command above. No raw database payloads or full Tax IDs are exposed by the app.
 
 ## Deliberate limitations
 
-No live custodian/Salesforce integration, authentication, persistent run history, reviewer sign-off, saved exception resolution, schema-mapping editor, or certified compliance claim is included. Names are only conservative review signals; account registration aliases are explicitly enumerated rather than guessed. Only the supplied USD format is supported.
+No live custodian/Salesforce integration, authentication, persisted reconciliation-result history, reviewer sign-off, saved exception resolution, schema-mapping editor, or certified compliance claim is included. Names are only conservative review signals; account registration aliases are explicitly enumerated rather than guessed. Only the supplied USD format is supported.
 
 Before using real client data, add authenticated access, tenant isolation, an approved storage/retention policy, operational request/concurrency limits, access auditing and a real review/approval workflow. Before treating the result as firm AUM, obtain synchronized snapshots and an agreed inclusion policy for transfers, margin, closed accounts and billable assets.

@@ -101,9 +101,10 @@ function Body({ r }: { r: ReconciliationReport }) {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow={`Reference ${fmtDate(r.referenceDate)}`} title="Sources"
-        actions={session ? <button className={btn} onClick={() => reset()} disabled={isResetting} data-testid="button-reset-sources"><RotateCcw className="h-3.5 w-3.5" /> Reset to supplied dataset</button> : undefined}>
+        actions={session ? <button className={btn} onClick={() => reset()} disabled={isResetting} data-testid="button-reset-sources"><RotateCcw className="h-3.5 w-3.5" /> Reset to database batch</button> : undefined}>
         Each input file with its row count, balance date, age against the reference date, and SHA-256 fingerprint, so any figure can be traced to the exact file that produced it.
       </PageHeader>
+      {r.batchId && <p className="break-all text-xs text-muted-foreground">Read-only PostgreSQL batch: <span className="num">{r.batchId}</span>. All account calculations use this batch only; raw records are unchanged.</p>}
       <Section title="Provenance" note={r.datasetLabel}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">

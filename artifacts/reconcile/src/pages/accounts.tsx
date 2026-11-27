@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { WithReport } from "@/components/with-report";
 import { EmptyRow, MatchPill, PageHeader, SeverityPill, field, td, th } from "@/components/bits";
 import { cn } from "@/lib/utils";
-import { CATEGORY_LABEL, fmtDate, fmtUsd, MATCH_LABEL } from "@/lib/report";
+import { CATEGORY_LABEL, fmtDate, fmtUsd } from "@/lib/report";
 
 function Row({ label, src, crm }: { label: string; src: string | null; crm?: string | null }) {
   const differs = crm !== undefined && crm != null && src != null && src.trim().toLowerCase() !== crm.trim().toLowerCase();
@@ -24,7 +24,7 @@ function Detail({ a, r }: { a: ReconciledAccount; r: ReconciliationReport }) {
   return (
     <div className="space-y-6 pb-10">
       <div className="flex flex-wrap items-center gap-2">
-        <MatchPill s={a.matchStatus} />
+        <MatchPill s={a.reconciliationStatus} />
         <span className={cn("rounded-sm border px-1.5 py-0.5 text-[11px]", a.aumIncluded ? "border-primary/30 text-primary" : "border-border text-muted-foreground")}>
           {a.aumIncluded ? "Included in AUM" : "Excluded from AUM"}
         </span>
@@ -34,8 +34,8 @@ function Detail({ a, r }: { a: ReconciledAccount; r: ReconciliationReport }) {
         <div className="bg-card p-3"><p className="text-[11px] uppercase tracking-wider text-muted-foreground">As of</p><p className="num mt-1 text-xl">{fmtDate(a.asOf)}</p></div>
       </div>
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Match reasoning</h3>
-        <p className="mt-1.5 text-sm leading-relaxed">{a.matchReason}</p>
+        <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Status reasoning</h3>
+        <p className="mt-1.5 text-sm leading-relaxed">{a.statusReason}</p>
         {a.exclusionReason && <p className="mt-2 text-sm text-muted-foreground"><span className="font-medium text-foreground">Exclusion:</span> {a.exclusionReason}</p>}
       </div>
       <div>
@@ -107,14 +107,14 @@ function Body({ r }: { r: ReconciliationReport }) {
   const selectedId = params.get("account");
   const [q, setQ] = useState("");
   const [cust, setCust] = useState("all");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(params.get("status") ?? "all");
   const [flag, setFlag] = useState("all");
   const custodians = useMemo(() => Array.from(new Set(r.accounts.map((a) => a.custodian))).sort(), [r]);
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
     return r.accounts.filter((a) =>
       (cust === "all" || a.custodian === cust) &&
-      (status === "all" || a.matchStatus === status) &&
+      (status === "all" || a.reconciliationStatus === status) &&
       (flag === "all" || (flag === "exceptions" ? a.exceptionIds.length > 0 : flag === "clean" ? a.exceptionIds.length === 0 : !a.aumIncluded)) &&
       (!n || [a.accountNumber, a.owner, a.advisor, a.household, a.crmId, a.repCode].some((x) => x?.toLowerCase().includes(n))));
   }, [r, q, cust, status, flag]);
@@ -127,13 +127,14 @@ function Body({ r }: { r: ReconciliationReport }) {
       <PageHeader eyebrow={`${r.accounts.length} records`} title="Accounts">
         Every custodian account and every CRM-only record, side by side. Select a row to see its source rows, CRM comparison and exceptions.
       </PageHeader>
+      <p className="text-sm text-muted-foreground">{r.sourceAccountStatuses.length} original account rows across all three sources map to these {r.accounts.length} logical accounts. Exact duplicate rows share one account; none are dropped from the source-coverage export.</p>
       <div className="rise flex flex-wrap gap-2">
         <input type="search" aria-label="Search accounts" placeholder="Search masked account, owner, advisor, household" value={q} onChange={(e) => setQ(e.target.value)} className={cn(field, "min-w-[16rem] flex-1")} data-testid="input-search-accounts" />
         <select aria-label="Custodian" value={cust} onChange={(e) => setCust(e.target.value)} className={field} data-testid="select-custodian">
           <option value="all">All custodians</option>{custodians.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select aria-label="Match status" value={status} onChange={(e) => setStatus(e.target.value)} className={field} data-testid="select-status">
-          <option value="all">All match states</option>{Object.entries(MATCH_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="all">All statuses</option>{r.statusDefinitions.map(definition => <option key={definition.status} value={definition.status}>{definition.label}</option>)}
         </select>
         <select aria-label="Flags" value={flag} onChange={(e) => setFlag(e.target.value)} className={field} data-testid="select-flag">
           <option value="all">Any flags</option><option value="exceptions">Has exceptions</option><option value="clean">No exceptions</option><option value="excluded">Excluded from AUM</option>
@@ -155,7 +156,7 @@ function Body({ r }: { r: ReconciliationReport }) {
                 <td className={td}>{a.custodian}</td>
                 <td className={`${td} max-w-[14rem] truncate`}>{a.owner}</td>
                 <td className={td}>{a.advisor}</td>
-                <td className={td}><MatchPill s={a.matchStatus} /></td>
+                <td className={td}><MatchPill s={a.reconciliationStatus} /></td>
                 <td className={cn(td, "num text-right", (a.balanceCents ?? 0) < 0 && "text-destructive")}>{fmtUsd(a.balanceCents)}</td>
                 <td className={`${td} num text-xs text-muted-foreground`}>{fmtDate(a.asOf)}</td>
                 <td className={`${td} text-center`}>{a.aumIncluded ? <Check className="mx-auto h-4 w-4 text-primary" aria-label="Included" /> : <Minus className="mx-auto h-4 w-4 text-muted-foreground" aria-label="Excluded" />}</td>

@@ -15,6 +15,7 @@
     }
   },
   "references": [
+    { "path": "../../lib/reconciliation" },
     {
       "path": "../../lib/api-client-react"
     }

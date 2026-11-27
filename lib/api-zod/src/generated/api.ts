@@ -9,13 +9,41 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Reconcile the supplied assessment files
+ * @summary Reconcile the latest imported PostgreSQL batch
  */
 export const GetReconciliationResponse = zod.object({
   "id": zod.string(),
   "generatedAt": zod.string(),
   "referenceDate": zod.string(),
   "datasetLabel": zod.string(),
+  "sourceKind": zod.enum(['database', 'upload']),
+  "batchId": zod.string().nullable(),
+  "valuation": zod.object({
+  "asOf": zod.string().nullable().describe('Null when no truthful single as-of date exists'),
+  "earliestDate": zod.string().nullable(),
+  "latestDate": zod.string().nullable(),
+  "mixedDates": zod.boolean(),
+  "explanation": zod.string()
+}),
+  "statusDefinitions": zod.array(zod.object({
+  "status": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "label": zod.string(),
+  "description": zod.string()
+})),
+  "statusCounts": zod.array(zod.object({
+  "status": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "count": zod.int()
+})),
+  "sourceAccountStatuses": zod.array(zod.object({
+  "source": zod.enum(['Fidelity', 'Schwab', 'Salesforce']),
+  "file": zod.string(),
+  "row": zod.int(),
+  "sourceRecordId": zod.string().nullable(),
+  "logicalAccountId": zod.string(),
+  "accountNumber": zod.string(),
+  "status": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "reason": zod.string()
+})),
   "summary": zod.object({
   "custodianRows": zod.int(),
   "uniqueAccounts": zod.int(),
@@ -62,11 +90,14 @@ export const GetReconciliationResponse = zod.object({
   "crmRegistration": zod.string().nullable(),
   "matchStatus": zod.enum(['matched', 'unmatched', 'ambiguous', 'crm_only']),
   "matchReason": zod.string(),
+  "reconciliationStatus": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "statusReason": zod.string(),
   "aumIncluded": zod.boolean(),
   "exclusionReason": zod.string().nullable(),
   "sourceRows": zod.array(zod.object({
   "file": zod.string(),
-  "row": zod.int()
+  "row": zod.int(),
+  "role": zod.string()
 })),
   "exceptionIds": zod.array(zod.string()),
   "candidates": zod.array(zod.object({
@@ -93,7 +124,19 @@ export const GetReconciliationResponse = zod.object({
   "aumCents": zod.int(),
   "fidelityCents": zod.int(),
   "schwabCents": zod.int(),
-  "exceptionAccounts": zod.int()
+  "exceptionAccounts": zod.int(),
+  "asOfDates": zod.array(zod.string()),
+  "excludedAccounts": zod.int()
+})),
+  "custodians": zod.array(zod.object({
+  "name": zod.string(),
+  "aumCents": zod.int(),
+  "assignedAumCents": zod.int(),
+  "unassignedAumCents": zod.int(),
+  "accountCount": zod.int(),
+  "includedAccounts": zod.int(),
+  "excludedAccounts": zod.int(),
+  "asOfDates": zod.array(zod.string())
 })),
   "rules": zod.array(zod.object({
   "title": zod.string(),
@@ -129,6 +172,34 @@ export const AnalyzeReconciliationResponse = zod.object({
   "generatedAt": zod.string(),
   "referenceDate": zod.string(),
   "datasetLabel": zod.string(),
+  "sourceKind": zod.enum(['database', 'upload']),
+  "batchId": zod.string().nullable(),
+  "valuation": zod.object({
+  "asOf": zod.string().nullable().describe('Null when no truthful single as-of date exists'),
+  "earliestDate": zod.string().nullable(),
+  "latestDate": zod.string().nullable(),
+  "mixedDates": zod.boolean(),
+  "explanation": zod.string()
+}),
+  "statusDefinitions": zod.array(zod.object({
+  "status": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "label": zod.string(),
+  "description": zod.string()
+})),
+  "statusCounts": zod.array(zod.object({
+  "status": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "count": zod.int()
+})),
+  "sourceAccountStatuses": zod.array(zod.object({
+  "source": zod.enum(['Fidelity', 'Schwab', 'Salesforce']),
+  "file": zod.string(),
+  "row": zod.int(),
+  "sourceRecordId": zod.string().nullable(),
+  "logicalAccountId": zod.string(),
+  "accountNumber": zod.string(),
+  "status": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "reason": zod.string()
+})),
   "summary": zod.object({
   "custodianRows": zod.int(),
   "uniqueAccounts": zod.int(),
@@ -175,11 +246,14 @@ export const AnalyzeReconciliationResponse = zod.object({
   "crmRegistration": zod.string().nullable(),
   "matchStatus": zod.enum(['matched', 'unmatched', 'ambiguous', 'crm_only']),
   "matchReason": zod.string(),
+  "reconciliationStatus": zod.enum(['matched', 'matched_with_exceptions', 'custodian_only', 'salesforce_only', 'conflicting']),
+  "statusReason": zod.string(),
   "aumIncluded": zod.boolean(),
   "exclusionReason": zod.string().nullable(),
   "sourceRows": zod.array(zod.object({
   "file": zod.string(),
-  "row": zod.int()
+  "row": zod.int(),
+  "role": zod.string()
 })),
   "exceptionIds": zod.array(zod.string()),
   "candidates": zod.array(zod.object({
@@ -206,7 +280,19 @@ export const AnalyzeReconciliationResponse = zod.object({
   "aumCents": zod.int(),
   "fidelityCents": zod.int(),
   "schwabCents": zod.int(),
-  "exceptionAccounts": zod.int()
+  "exceptionAccounts": zod.int(),
+  "asOfDates": zod.array(zod.string()),
+  "excludedAccounts": zod.int()
+})),
+  "custodians": zod.array(zod.object({
+  "name": zod.string(),
+  "aumCents": zod.int(),
+  "assignedAumCents": zod.int(),
+  "unassignedAumCents": zod.int(),
+  "accountCount": zod.int(),
+  "includedAccounts": zod.int(),
+  "excludedAccounts": zod.int(),
+  "asOfDates": zod.array(zod.string())
 })),
   "rules": zod.array(zod.object({
   "title": zod.string(),

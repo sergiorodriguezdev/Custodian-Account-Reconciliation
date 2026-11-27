@@ -20,7 +20,15 @@ export function primaryName(value: string): string {
 }
 
 function nearAccount(a: string, b: string): boolean {
-  if (a.length !== b.length || a === b) return false;
+  if (a === b) return false;
+  if (a.length !== b.length) {
+    const shorter = a.length < b.length ? a : b;
+    const longer = a.length < b.length ? b : a;
+    if (longer.length !== shorter.length + 1) return false;
+    let prefix = 0;
+    while (prefix < shorter.length && shorter[prefix] === longer[prefix]) prefix++;
+    return shorter.slice(prefix) === longer.slice(prefix + 1);
+  }
   const differences: number[] = [];
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differences.push(i);
   if (differences.length === 1) return true;
@@ -46,7 +54,7 @@ export function findCandidates(
     const household = households.get(row.Household__c!)?.Name || "Missing household";
     let reason = "";
     if (candidateAccount === account && candidateCustodian !== custodian) reason = "Same account number, different custodian. Verify CRM custodian or a transfer.";
-    else if (candidateCustodian === custodian && nearAccount(account, candidateAccount)) reason = "One-character difference or adjacent transposition. Verify the complete account identifier.";
+    else if (candidateCustodian === custodian && nearAccount(account, candidateAccount)) reason = "One-character substitution, insertion/deletion, or adjacent transposition. Verify the complete account identifier; no automatic link was made.";
     else if (ownerAgrees(owner, household)) reason = "Primary-owner name appears in this household. Name similarity is not proof of account identity.";
     if (!reason) return [];
     return [{

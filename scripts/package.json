@@ -7,9 +7,13 @@
     "hello": "tsx ./src/hello.ts",
     "load-data": "tsx ./src/load-data.ts",
     "verify-data": "tsx ./src/verify-data.ts",
+    "reconcile": "tsx ./src/reconcile.ts",
+    "verify-reconciliation": "tsx ./src/verify-reconciliation.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@workspace/reconciliation": "workspace:*",
+    "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/ingestion": "workspace:*",
     "drizzle-orm": "catalog:",

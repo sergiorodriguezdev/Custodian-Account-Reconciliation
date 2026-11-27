@@ -7,21 +7,35 @@
  */
 import type { AccountException } from './accountException';
 import type { AdvisorAum } from './advisorAum';
+import type { CustodianAum } from './custodianAum';
 import type { MethodRule } from './methodRule';
 import type { ReconciledAccount } from './reconciledAccount';
+import type { ReconciliationReportSourceKind } from './reconciliationReportSourceKind';
 import type { ReportSummary } from './reportSummary';
+import type { SourceAccountStatus } from './sourceAccountStatus';
 import type { SourceFile } from './sourceFile';
+import type { StatusCount } from './statusCount';
+import type { StatusDefinition } from './statusDefinition';
+import type { ValuationBasis } from './valuationBasis';
 
 export interface ReconciliationReport {
   id: string;
   generatedAt: string;
   referenceDate: string;
   datasetLabel: string;
+  sourceKind: ReconciliationReportSourceKind;
+  /** @nullable */
+  batchId: string | null;
+  valuation: ValuationBasis;
+  statusDefinitions: StatusDefinition[];
+  statusCounts: StatusCount[];
+  sourceAccountStatuses: SourceAccountStatus[];
   summary: ReportSummary;
   sources: SourceFile[];
   accounts: ReconciledAccount[];
   exceptions: AccountException[];
   advisors: AdvisorAum[];
+  custodians: CustodianAum[];
   rules: MethodRule[];
   warnings: string[];
 }

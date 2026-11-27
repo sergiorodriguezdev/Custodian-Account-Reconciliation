@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
 import { AnalyzeReconciliationBody, GetReconciliationResponse } from "@workspace/api-zod";
 import { reconcile } from "../reconciliation/engine";
-import { sampleFiles } from "../reconciliation/sample";
 import { InputError } from "../reconciliation/inputs";
+import { reconcileDatabase, MissingBatchError } from "@workspace/reconciliation";
 
 const router: IRouter = Router();
 
@@ -11,8 +11,17 @@ router.use("/reconciliation", (_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   next();
 });
-router.get("/reconciliation", (_req, res) => {
-  res.json(GetReconciliationResponse.parse(reconcile(sampleFiles, undefined, "Assessment dataset")));
+router.get("/reconciliation", async (req, res): Promise<void> => {
+  try {
+    res.json(GetReconciliationResponse.parse(await reconcileDatabase()));
+  } catch (error) {
+    if (error instanceof MissingBatchError) {
+      res.status(503).json({ error: error.message });
+      return;
+    }
+    req.log.error("Database reconciliation failed; no source values were logged");
+    res.status(500).json({ error: "Unable to reconcile the imported database batch. No stored records were changed." });
+  }
 });
 router.post("/reconciliation", (req, res) => {
   const body = AnalyzeReconciliationBody.safeParse(req.body);

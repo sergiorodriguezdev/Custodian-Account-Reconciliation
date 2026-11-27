@@ -9,4 +9,5 @@
 export interface SourceReference {
   file: string;
   row: number;
+  role: string;
 }

@@ -185,6 +185,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../lib/db
+      '@workspace/reconciliation':
+        specifier: workspace:*
+        version: link:../../lib/reconciliation
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -543,6 +546,9 @@ importers:
       '@workspace/api-client-react':
         specifier: workspace:*
         version: link:../../lib/api-client-react
+      '@workspace/reconciliation':
+        specifier: workspace:*
+        version: link:../../lib/reconciliation
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -678,17 +684,48 @@ importers:
         specifier: 'catalog:'
         version: 4.23.15
 
+  lib/reconciliation:
+    dependencies:
+      '@workspace/api-zod':
+        specifier: workspace:*
+        version: link:../api-zod
+      '@workspace/db':
+        specifier: workspace:*
+        version: link:../db
+      csv-parse:
+        specifier: ^7.0.3
+        version: 7.0.3
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.9
+      csv-stringify:
+        specifier: ^6.9.0
+        version: 6.9.0
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+
   scripts:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.9
+      '@workspace/api-zod':
+        specifier: workspace:*
+        version: link:../lib/api-zod
       '@workspace/db':
         specifier: workspace:*
         version: link:../lib/db
       '@workspace/ingestion':
         specifier: workspace:*
         version: link:../lib/ingestion
+      '@workspace/reconciliation':
+        specifier: workspace:*
+        version: link:../lib/reconciliation
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)

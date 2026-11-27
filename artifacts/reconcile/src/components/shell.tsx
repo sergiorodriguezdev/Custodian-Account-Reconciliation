@@ -4,7 +4,7 @@ import { LayoutGrid, Table2, ListChecks, Users, FileStack, BookOpen, Download, R
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useReport, useResetReport, useSessionUpload } from "@/hooks/use-report";
-import { exportAccountsCsv, exportExceptionsCsv, exportJson, fmtDate, fmtDateTime } from "@/lib/report";
+import { exportAccountsCsv, exportExceptionsCsv, exportAumCsv, exportSourceCoverageCsv, exportJson, fmtDate, fmtDateTime } from "@/lib/report";
 import { btn } from "@/components/bits";
 
 const NAV = [
@@ -95,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
             {session && (
               <button onClick={() => reset()} disabled={isResetting} className={cn(btn, "hidden sm:inline-flex")} data-testid="button-reset">
-                <RotateCcw className={cn("h-3.5 w-3.5", isResetting && "animate-spin")} /> Reset to supplied dataset
+                <RotateCcw className={cn("h-3.5 w-3.5", isResetting && "animate-spin")} /> Reset to database batch
               </button>
             )}
             <DropdownMenu>
@@ -107,6 +107,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => data && exportAccountsCsv(data)} data-testid="menu-export-accounts">Accounts (CSV)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => data && exportExceptionsCsv(data)} data-testid="menu-export-exceptions">Exceptions (CSV)</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => data && exportAumCsv(data)} data-testid="menu-export-aum">Advisor &amp; custodian AUM (CSV)</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => data && exportSourceCoverageCsv(data)} data-testid="menu-export-coverage">All source account statuses (CSV)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => data && exportJson(data)} data-testid="menu-export-json">Full report (JSON)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -114,7 +116,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {session && (
             <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[hsl(38_82%_52%/0.4)] bg-accent px-4 py-1.5 text-xs text-accent-foreground md:px-8">
               <ShieldAlert className="h-3.5 w-3.5" />
-              <span><strong>Session-only upload</strong> processed {fmtDateTime(session.at)}. Files were not stored; reloading the page returns to the supplied dataset.</span>
+              <span><strong>Session-only upload</strong> processed {fmtDateTime(session.at)}. Files were not stored; reloading the page returns to the latest imported database batch.</span>
               <button onClick={() => reset()} className="underline underline-offset-2 sm:hidden" data-testid="button-reset-mobile">Reset</button>
             </div>
           )}

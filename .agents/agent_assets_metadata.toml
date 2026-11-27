@@ -1,0 +1,58 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "7v4AbjzgJ3NbRSeBmYaky"
+uri = "file://generated-artifacts/reconciliation/accounts.csv"
+type = "table"
+title = "Account reconciliation statuses"
+description = "All 68 logical accounts, explained statuses, AUM inclusion, exceptions and source references."
+logical_id = "d0f399c3-6209-4f65-a9c7-36bd061c54ac"
+content_hash = "sha256:0f79407f03a3aaccf6ab7e1ea16ad0a927616be72124f40db1985adcdf9f3c72"
+size = 38191
+mtime_ms = 1795806231892
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:544ef7be-2803-4915-b949-339a2bf2ea59/d0f399c3-6209-4f65-a9c7-36bd061c54ac/0837dc5e-33f3-464a-9dc1-3369e4a409e1"
+storage_version_token = "1795806387648346"
+content_type = "text/csv"
+
+[[outputs]]
+id = "c1N9ptH3lhV0IGKlGwarO"
+uri = "file://generated-artifacts/reconciliation/exceptions.csv"
+type = "table"
+title = "Complete exception list"
+description = "All 37 exceptions with reasons, severity, recommended actions and source references."
+logical_id = "6a67f38a-103a-42f2-96b0-358980330276"
+content_hash = "sha256:c2afc3fbfc7c821971a06cbc781313c615f616aea70a12fe4cc9d7bc2f10b1bf"
+size = 21411
+mtime_ms = 1795806231892
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:544ef7be-2803-4915-b949-339a2bf2ea59/6a67f38a-103a-42f2-96b0-358980330276/2fa05599-94f2-4f3e-b9fd-0b12568d9e2d"
+storage_version_token = "1795806388198675"
+content_type = "text/csv"
+
+[[outputs]]
+id = "4GSivy_0cwex1ayHVU9re"
+uri = "file://generated-artifacts/reconciliation/aum.csv"
+type = "table"
+title = "AUM by advisor and custodian"
+description = "Exact USD totals and cents, included/excluded counts, and actual valuation dates."
+logical_id = "7e67b2cf-c941-41e3-ab95-5d3e91370656"
+content_hash = "sha256:5a2268e3e03329b124586118d0151fbe6b101b7b63147efc5051fe53527abe66"
+size = 3168
+mtime_ms = 1795806231892
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:544ef7be-2803-4915-b949-339a2bf2ea59/7e67b2cf-c941-41e3-ab95-5d3e91370656/9df15ea2-f2bb-4806-a686-d3288d951bba"
+storage_version_token = "1795806388698570"
+content_type = "text/csv"
+
+[[outputs]]
+id = "G-68PXOx2NDn7QULrbiGN"
+uri = "file://generated-artifacts/reconciliation/source-coverage.csv"
+type = "table"
+title = "Every original source account row"
+description = "All 128 Fidelity, Schwab and Salesforce account rows, including duplicates, mapped to an explained status."
+logical_id = "c4c0f797-864f-450e-9190-45ac089b79a6"
+content_hash = "sha256:5309ecef02b99d1edc4b38783c43820bf415e068b9834b62281797d14f3ac723"
+size = 43430
+mtime_ms = 1795806231892
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:544ef7be-2803-4915-b949-339a2bf2ea59/c4c0f797-864f-450e-9190-45ac089b79a6/0fb79155-9c56-4b89-a458-05d86ea466ed"
+storage_version_token = "1795806389201682"
+content_type = "text/csv"

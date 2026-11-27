@@ -13,4 +13,6 @@ export interface AdvisorAum {
   fidelityCents: number;
   schwabCents: number;
   exceptionAccounts: number;
+  asOfDates: string[];
+  excludedAccounts: number;
 }

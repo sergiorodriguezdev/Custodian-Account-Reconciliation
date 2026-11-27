@@ -21,14 +21,15 @@ export function useSessionUpload() {
 }
 
 export function useReport() {
+  const session = useSessionUpload();
   return useGetReconciliation({
     query: {
       queryKey: getGetReconciliationQueryKey(),
-      staleTime: Infinity,
+      staleTime: session ? Infinity : 60_000,
       gcTime: Infinity,
-      refetchOnMount: false,
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+      refetchOnMount: !session,
+      refetchOnWindowFocus: !session,
+      refetchOnReconnect: !session,
       retry: 1,
     },
   });
@@ -52,10 +53,11 @@ export function useUploadReport() {
   const qc = useQueryClient();
   return useAnalyzeReconciliation({
     mutation: {
-      onSuccess: (report: ReconciliationReport, vars) => {
-        qc.setQueryData(getGetReconciliationQueryKey(), report);
+      onSuccess: async (report: ReconciliationReport, vars) => {
+        await qc.cancelQueries({ queryKey: getGetReconciliationQueryKey() });
         uploaded = { at: new Date().toISOString(), names: vars.data.files.map((f) => f.name) };
         emit();
+        qc.setQueryData(getGetReconciliationQueryKey(), report);
       },
     },
   });
