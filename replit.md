@@ -25,7 +25,7 @@ Read-only RIA Operations assessment tool reconciling Fidelity and Schwab CSVs wi
 
 - `artifacts/reconcile` — UI, theme, client exports and session report state
 - `artifacts/api-server/src/reconciliation` — pure engine, validation, matching, rules and tests
-- `artifacts/api-server/data` — original fixtures, server-side only
+- `data/` — original assessment CSVs, separate from all application files and loaded server-side only
 - `lib/api-spec/openapi.yaml` — API source of truth; regenerate after every change
 - `README.md` — results, rationale, safe AI use and limitations
 
@@ -44,6 +44,7 @@ Overview, searchable accounts and details, prioritized exceptions, advisor AUM, 
 ## User preferences
 
 Build the assessment tool from the supplied five CSV files. Do not extend scope to live external integrations unless requested.
+Keep the data files in a top-level `data/` folder, separate from all other app files.
 
 ## Gotchas
 

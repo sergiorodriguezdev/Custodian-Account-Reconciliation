@@ -16,7 +16,7 @@ const names: Record<CsvInput["role"], string> = {
 };
 const fixtures = (): CsvInput[] => Object.entries(names).map(([role, name]) => ({
   role: role as CsvInput["role"], name,
-  content: readFileSync(new URL(`../../data/${name}`, import.meta.url), "utf8"),
+  content: readFileSync(new URL(`../../../../data/${name}`, import.meta.url), "utf8"),
 }));
 const mutate = (files: CsvInput[], role: CsvInput["role"], fn: (rows: Record<string, string>[]) => void) => {
   const file = files.find(f => f.role === role)!;

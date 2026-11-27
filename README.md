@@ -103,7 +103,7 @@ The domain tests cover independently calculated sample totals, duplicate and con
 - `artifacts/reconcile/`: React/Vite frontend.
 - `artifacts/api-server/src/reconciliation/`: pure reconciliation engine, CSV validation, matching rules, methodology and unit tests.
 - `artifacts/api-server/src/routes/reconciliation.ts`: validated read-only analysis endpoints.
-- `artifacts/api-server/data/`: original small assessment fixtures; server-side only, never public static files.
+- `data/`: original assessment CSV files, kept separate from all application files; loaded server-side only, never public static files.
 - `lib/api-spec/openapi.yaml`: API source of truth.
 - `lib/api-client-react/` and `lib/api-zod/`: generated clients and runtime validation.
 
